@@ -44,6 +44,19 @@ diff --git a/main/core/config.h b/main/core/config.h
  #define K85_LITTLEFS_BASE_PATH  "/littlefs"
  #define CONFIG_FILE_PATH        "/littlefs/k85os_config.json"
  
+diff --git a/main/core/lang_tr.cpp b/main/core/lang_tr.cpp
+--- a/main/core/lang_tr.cpp
++++ b/main/core/lang_tr.cpp
+@@ -206,4 +206,7 @@ static size_t tr_hook(const uint8_t *in, size_t n, uint8_t *out, size_t cap) {
+     return changed ? o : 0;
+ }
+ 
+-void k85_tr_install(void) { lgfx::lgfx_text_hook = tr_hook; }
+\ No newline at end of file
++void k85_tr_install(void) {
++    /* Stock M5GFX does not provide a custom lgfx::lgfx_text_hook symbol. */
++    (void)&tr_hook;
++}
 diff --git a/main/core/storage.h b/main/core/storage.h
 --- a/main/core/storage.h
 +++ b/main/core/storage.h
