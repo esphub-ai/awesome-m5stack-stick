@@ -5,5 +5,9 @@
   "boards": [
     "m5stack/sticks3"
   ],
-  "upstream": "https://github.com/m5stack/M5GFX/blob/28d47949bdc84f30881623476f555398e2194313/examples/Basic/ScrollGraph/ScrollGraph.ino"
+  "upstream": "https://github.com/m5stack/M5GFX/blob/28d47949bdc84f30881623476f555398e2194313/examples/Basic/ScrollGraph/ScrollGraph.ino",
+  "tags": [
+    "example"
+  ],
+  "author_id": "m5stack"
 }
