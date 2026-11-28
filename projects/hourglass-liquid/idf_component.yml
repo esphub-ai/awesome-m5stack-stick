@@ -1,0 +1,3 @@
+dependencies:
+  hourglass_liquid:
+    path: "${EH_PROJECT_DIR}/hourglass_liquid"

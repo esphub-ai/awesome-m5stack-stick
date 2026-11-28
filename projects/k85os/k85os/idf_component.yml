@@ -1,0 +1,14 @@
+dependencies:
+  m5stack/m5unified:
+    git: https://github.com/m5stack/M5Unified.git
+    version: 96576a14247ddc935149145aa6b51943464120f1
+    require: public
+  m5stack/m5gfx:
+    version: "==0.3.0"
+    require: public
+  espressif/qrcode: "^0.1"
+  espressif/mdns: "^1.3"
+  chmorgan/esp-libhelix-mp3: "^1.0.3"
+  joltwallet/littlefs: "*"
+  espressif/esp_websocket_client: "*"
+  espressif/esp_tinyusb: "^1.4.0"

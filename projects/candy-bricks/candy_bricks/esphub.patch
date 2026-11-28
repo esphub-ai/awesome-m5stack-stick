@@ -1,0 +1,17 @@
+diff --git a/firmware/sticks3/src/main.cpp b/firmware/sticks3/src/main.cpp
+--- a/firmware/sticks3/src/main.cpp
++++ b/firmware/sticks3/src/main.cpp
+@@ -419,11 +419,8 @@ extern "C" void app_main(void)
+                  running->label, static_cast<unsigned long>(running->address),
+                  static_cast<unsigned long>(running->size));
+     }
+-    esp_err_t result = nvs_flash_init();
+-    if (result == ESP_ERR_NVS_NO_FREE_PAGES || result == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+-        ESP_ERROR_CHECK(nvs_flash_erase());
+-        ESP_ERROR_CHECK(nvs_flash_init());
+-    } else ESP_ERROR_CHECK(result);
++    /* EspHub already initialized NVS; never erase shared NVS storage. */
++    ESP_ERROR_CHECK(nvs_flash_init());
+ 
+     lvglMutex = xSemaphoreCreateMutex();
+     inputQueue = xQueueCreate(10, sizeof(InputEvent));

@@ -1,0 +1,19 @@
+diff --git a/main/main.c b/main/main.c
+--- a/main/main.c
++++ b/main/main.c
+@@ -284,13 +284,8 @@ static void handle_event(app_event_t ev)
+ 
+ void app_main(void)
+ {
+-    /* NVS backs both BLE bonding and PHY calibration data. */
+-    esp_err_t err = nvs_flash_init();
+-    if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+-        ESP_ERROR_CHECK(nvs_flash_erase());
+-        err = nvs_flash_init();
+-    }
+-    ESP_ERROR_CHECK(err);
++    /* EspHub already initialized NVS; never erase shared NVS storage. */
++    ESP_ERROR_CHECK(nvs_flash_init());
+ 
+     s_event_queue = xQueueCreate(16, sizeof(app_event_t));
+     assert(s_event_queue != NULL);

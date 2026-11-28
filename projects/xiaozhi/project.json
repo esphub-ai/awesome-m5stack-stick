@@ -1,0 +1,15 @@
+{
+  "id": "4114acdb-5fe5-4511-8bdd-0416f8328742",
+  "name": "XiaoZhi AI Assistant",
+  "description": "XiaoZhi AI voice assistant firmware for M5Stack StickS3 with MCP tool calling, ES8311 audio codec, M5PM1 power management, LVGL 9 display UI, and WebSocket/MQTT voice protocols.",
+  "boards": [
+    "m5stack/sticks3"
+  ],
+  "upstream": "https://github.com/78/xiaozhi-esp32/tree/2b8e1f34b0b6288a1f6de1cacd4d42626914ee72/main/boards/m5stack-stick-s3",
+  "tags": [
+    "ai",
+    "voice",
+    "lvgl"
+  ],
+  "author_id": "78"
+}

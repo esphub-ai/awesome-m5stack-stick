@@ -1,0 +1,14 @@
+{
+  "id": "2f3fce8f-41d8-445d-9d16-6ecdb3bceb74",
+  "name": "k85OS",
+  "description": "Full-featured C++ operating system for M5Stack StickS3 featuring desktop/menu UI, file manager, Lua & JS scripting, web radio, browser, MQTT, BLE Air Mouse, games, and diagnostics.",
+  "boards": [
+    "m5stack/sticks3"
+  ],
+  "upstream": "https://github.com/kion85/k85OS/tree/b54c796d396a7523d49b5d1590d29b67616a8f19",
+  "tags": [
+    "os",
+    "tools"
+  ],
+  "author_id": "kion85"
+}

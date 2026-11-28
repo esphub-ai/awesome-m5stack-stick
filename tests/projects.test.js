@@ -50,7 +50,14 @@ function makeFakeWebp(payload = "demo") {
 test("repository passes full manifest and entrypoint validation", async () => {
   const { sdk, projects } = await validateRepo();
   assert.match(sdk.tag, /^v\d+\.\d+\.\d+/);
-  const expectedSlugs = ["buttons", "display-shapes", "scroll-graph"];
+  const expectedSlugs = [
+    "ble-page-turner",
+    "candy-bricks",
+    "hourglass-liquid",
+    "k85os",
+    "nostalgic-fruit-machine",
+    "xiaozhi",
+  ];
   assert.equal(projects.length, expectedSlugs.length);
   const slugs = projects.map((p) => p.slug);
   for (const expected of expectedSlugs) {
@@ -65,7 +72,7 @@ test("repository passes full manifest and entrypoint validation", async () => {
     }
     assert.equal(p.repo_path, `projects/${p.slug}`);
   }
-  assert.equal(totalTargets, 3);
+  assert.equal(totalTargets, 6);
 });
 
 test("detectImageContentType checks magic headers and extensions", () => {
@@ -81,13 +88,13 @@ test("planBuilds handles initial push, code edits, metadata-only edits, shared i
   const { projects } = await validateRepo();
   const all = projects.map((p) => ({ slug: p.slug, boards: p.boards }));
   const sha = "a".repeat(40);
-  const sample = all.find((p) => p.slug === "display-shapes");
+  const sample = all.find((p) => p.slug === "nostalgic-fruit-machine");
   assert.ok(sample);
 
   const initial = planBuilds({ allProjects: all, changedFiles: null, sha });
   assert.equal(initial.version, "a".repeat(12));
   assert.equal(initial.buildProjects.length, all.length);
-  assert.equal(initial.buildTargets.length, 3);
+  assert.equal(initial.buildTargets.length, 6);
   assert.equal(initial.publish, true);
 
   const singleEdit = planBuilds({
@@ -120,7 +127,7 @@ test("planBuilds handles initial push, code edits, metadata-only edits, shared i
     eventName: "pull_request",
     sha,
   });
-  assert.equal(sharedEdit.buildTargets.length, 3);
+  assert.equal(sharedEdit.buildTargets.length, 6);
 
   const stickcFiltered = planBuilds({
     allProjects: all,
@@ -128,10 +135,7 @@ test("planBuilds handles initial push, code edits, metadata-only edits, shared i
     manualBoard: "m5stack/stickc-plus2",
     sha,
   });
-  assert.equal(stickcFiltered.buildTargets.length, 2);
-  for (const t of stickcFiltered.buildTargets) {
-    assert.ok(t.endsWith(":m5stack/stickc-plus2"));
-  }
+  assert.equal(stickcFiltered.buildTargets.length, 0);
 
   const sticks3Filtered = planBuilds({
     allProjects: all,
@@ -139,8 +143,10 @@ test("planBuilds handles initial push, code edits, metadata-only edits, shared i
     manualBoard: "m5stack/sticks3",
     sha,
   });
-  assert.equal(sticks3Filtered.buildTargets.length, 1);
-  assert.deepEqual(sticks3Filtered.buildTargets, ["scroll-graph:m5stack/sticks3"]);
+  assert.equal(sticks3Filtered.buildTargets.length, 6);
+  for (const t of sticks3Filtered.buildTargets) {
+    assert.ok(t.endsWith(":m5stack/sticks3"));
+  }
 
   const tagged = planBuilds({
     allProjects: all,
@@ -151,7 +157,7 @@ test("planBuilds handles initial push, code edits, metadata-only edits, shared i
     sha,
   });
   assert.equal(tagged.version, "1.2.3");
-  assert.equal(tagged.buildTargets.length, 3);
+  assert.equal(tagged.buildTargets.length, 6);
   assert.equal(tagged.publish, true);
 });
 

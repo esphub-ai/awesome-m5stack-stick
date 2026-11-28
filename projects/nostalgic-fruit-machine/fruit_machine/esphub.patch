@@ -1,0 +1,17 @@
+diff --git a/firmware/sticks3/src/main.c b/firmware/sticks3/src/main.c
+--- a/firmware/sticks3/src/main.c
++++ b/firmware/sticks3/src/main.c
+@@ -2830,11 +2830,8 @@ void app_main(void)
+ {
+     ESP_LOGI(TAG,
+              "boot VibeStick Fruit Machine 0.7.0 lucky-protection");
+-    esp_err_t result=nvs_flash_init();
+-    if (result==ESP_ERR_NVS_NO_FREE_PAGES ||
+-        result==ESP_ERR_NVS_NEW_VERSION_FOUND) {
+-        ESP_ERROR_CHECK(nvs_flash_erase());ESP_ERROR_CHECK(nvs_flash_init());
+-    } else ESP_ERROR_CHECK(result);
++    /* EspHub already initialized NVS; never erase shared NVS storage. */
++    ESP_ERROR_CHECK(nvs_flash_init());
+     load_stats();
+     ESP_ERROR_CHECK(run_logic_self_test());
+     ESP_ERROR_CHECK_WITHOUT_ABORT(vibe_board_init_power());

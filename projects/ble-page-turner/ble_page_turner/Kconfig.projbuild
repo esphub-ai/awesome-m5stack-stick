@@ -1,0 +1,27 @@
+menu "StickS3 Page Turner"
+
+    choice PAGE_TURNER_KEY_MODE
+        prompt "Page-turn key mode"
+        default PAGE_TURNER_KEYS_CONSUMER
+        help
+            Which HID usage is sent for "next/previous page".
+
+        config PAGE_TURNER_KEYS_CONSUMER
+            bool "Consumer volume keys (VolDown=next, VolUp=prev)"
+        config PAGE_TURNER_KEYS_KEYBOARD
+            bool "Keyboard keys (PageDown=next, PageUp=prev)"
+    endchoice
+
+    config PAGE_TURNER_IDLE_OFF_UNCONNECTED_MIN
+        int "Auto power-off when unconnected (minutes)"
+        default 10
+        help
+            Power off via M5PM1 after this long without a BLE connection. 0 disables the timeout.
+
+    config PAGE_TURNER_IDLE_OFF_UNUSED_MIN
+        int "Auto power-off when idle (minutes)"
+        default 30
+        help
+            Power off via M5PM1 after this long without a key press. 0 disables the timeout.
+
+endmenu

@@ -1,0 +1,3 @@
+dependencies:
+  ble_page_turner:
+    path: "${EH_PROJECT_DIR}/ble_page_turner"
