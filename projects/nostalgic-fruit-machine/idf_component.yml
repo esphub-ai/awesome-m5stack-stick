@@ -1,0 +1,3 @@
+dependencies:
+  fruit_machine:
+    path: "${EH_PROJECT_DIR}/fruit_machine"

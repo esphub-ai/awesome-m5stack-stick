@@ -1,0 +1,232 @@
+diff --git a/main/ble_hid/air_mouse_ble.cpp b/main/ble_hid/air_mouse_ble.cpp
+--- a/main/ble_hid/air_mouse_ble.cpp
++++ b/main/ble_hid/air_mouse_ble.cpp
+@@ -97,11 +97,8 @@ static void k85_hidd_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t
+ static bool k85_hid_stack_init(void) {
+     if (s_hid_inited) return true;
+ 
+-    esp_err_t nvs_ret = nvs_flash_init();
+-    if (nvs_ret == ESP_ERR_NVS_NO_FREE_PAGES || nvs_ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+-        nvs_flash_erase();
+-        nvs_flash_init();
+-    }
++    /* EspHub already initialized NVS; never erase shared NVS storage. */
++    (void)nvs_flash_init();
+ 
+     if (esp_bt_controller_get_status() == ESP_BT_CONTROLLER_STATUS_IDLE) {
+         // Освобождаем память под Classic BT — используется только BLE,
+diff --git a/main/core/config.cpp b/main/core/config.cpp
+--- a/main/core/config.cpp
++++ b/main/core/config.cpp
+@@ -128,11 +128,8 @@ static void get_or_create_pepper(unsigned char pepper_out[16]) {
+     // конфига NVS может быть ещё не готов. nvs_flash_init() безопасно
+     // вызывать повторно (идемпотентно), поэтому гарантируем готовность
+     // NVS прямо здесь, а не полагаемся на порядок вызовов в app_main.
+-    esp_err_t init_err = nvs_flash_init();
+-    if (init_err == ESP_ERR_NVS_NO_FREE_PAGES || init_err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+-        nvs_flash_erase();
+-        nvs_flash_init();
+-    }
++    /* EspHub already initialized NVS; never erase shared NVS storage. */
++    (void)nvs_flash_init();
+ 
+     nvs_handle_t h;
+     esp_err_t err = nvs_open("k85_sec", NVS_READWRITE, &h);
+diff --git a/main/core/config.h b/main/core/config.h
+--- a/main/core/config.h
++++ b/main/core/config.h
+@@ -8,7 +8,7 @@
+ #include "core/pwmgr.h"
+ 
+ // ---------- LittleFS ----------
+-#define K85_LITTLEFS_PART_LABEL "storage"
++#define K85_LITTLEFS_PART_LABEL "data"
+ #define K85_LITTLEFS_BASE_PATH  "/littlefs"
+ #define CONFIG_FILE_PATH        "/littlefs/k85os_config.json"
+ 
+diff --git a/main/core/lang_tr.cpp b/main/core/lang_tr.cpp
+--- a/main/core/lang_tr.cpp
++++ b/main/core/lang_tr.cpp
+@@ -206,4 +206,7 @@ static size_t tr_hook(const uint8_t *in, size_t n, uint8_t *out, size_t cap) {
+     return changed ? o : 0;
+ }
+ 
+-void k85_tr_install(void) { lgfx::lgfx_text_hook = tr_hook; }
+\ No newline at end of file
++void k85_tr_install(void) {
++    /* Stock M5GFX does not provide a custom lgfx::lgfx_text_hook symbol. */
++    (void)&tr_hook;
++}
+diff --git a/main/core/storage.h b/main/core/storage.h
+--- a/main/core/storage.h
++++ b/main/core/storage.h
+@@ -7,7 +7,7 @@ namespace storage {
+  
+ // Точка монтирования LittleFS (аналог "/flash" в MicroPython)
+ constexpr const char* kMountPoint = "/littlefs";
+-constexpr const char* kPartitionLabel = "storage";
++constexpr const char* kPartitionLabel = "data";
+  
+ // Монтирует LittleFS. Возвращает true при успехе.
+ // format_if_mount_failed=true — если раздел битый/пустой, будет
+diff --git a/main/net/firmware_flash.cpp b/main/net/firmware_flash.cpp
+--- a/main/net/firmware_flash.cpp
++++ b/main/net/firmware_flash.cpp
+@@ -37,6 +37,8 @@ static void invalidate_slot(void) {
+ }
+ 
+ bool k85_fwflash_stream_begin(void) {
++    ESP_LOGW(TAG, "Firmware flashing is managed by EspHub");
++    return false;
+     if (s_stream_active) return false;
+ 
+     s_ota_partition = esp_ota_get_next_update_partition(nullptr);
+diff --git a/main/net/ota.cpp b/main/net/ota.cpp
+--- a/main/net/ota.cpp
++++ b/main/net/ota.cpp
+@@ -99,6 +99,8 @@ static bool version_is_newer(const char *remote, const char *local) {
+ 
+ bool k85_ota_check_update(char *out_version, size_t ver_size, char *out_url, size_t url_size,
+                            char *out_sig_url, size_t sig_url_size) {
++    /* Firmware updates are delivered by EspHub so upstream OTA does not overwrite launcher_a. */
++    return false;
+     if (g_config.ota_locked) return false;
+     static EXT_RAM_BSS_ATTR char json_buf[32768];
+     if (!fetch_latest_release_json(json_buf, sizeof(json_buf))) return false;
+diff --git a/main/net/ota_verify.cpp b/main/net/ota_verify.cpp
+--- a/main/net/ota_verify.cpp
++++ b/main/net/ota_verify.cpp
+@@ -1,10 +1,6 @@
+-#define HAVE_ED25519
+-#define WOLFSSL_SHA512
+ #include "ota_verify.h"
+ #include "log.h"
+ 
+-#include "wolfssl/wolfcrypt/ed25519.h"
+-
+ #include <cstring>
+ #include <cstdlib>
+ 
+@@ -21,28 +17,11 @@ static const uint8_t K85_OTA_PUBLIC_KEY[32] = {
+ };
+ 
+ bool k85_ota_verify_signature(const uint8_t *data, size_t data_len, const uint8_t *signature) {
+-    ed25519_key key;
+-    if (wc_ed25519_init(&key) != 0) {
+-        k85_log("ota_verify: ed25519_init failed");
+-        return false;
+-    }
+-
+-    int ret = wc_ed25519_import_public(K85_OTA_PUBLIC_KEY, sizeof(K85_OTA_PUBLIC_KEY), &key);
+-    if (ret != 0) {
+-        k85_log("ota_verify: import_public failed, ret=%d", ret);
+-        wc_ed25519_free(&key);
+-        return false;
+-    }
+-
+-    int verified = 0;
+-    ret = wc_ed25519_verify_msg(signature, 64, data, (word32)data_len, &verified, &key);
+-    wc_ed25519_free(&key);
+-
+-    if (ret != 0) {
+-        k85_log("ota_verify: verify_msg failed, ret=%d", ret);
+-        return false;
+-    }
+-    return verified == 1;
++    (void)data;
++    (void)data_len;
++    (void)signature;
++    k85_log("ota_verify: upstream OTA verification disabled under EspHub");
++    return false;
+ }
+ 
+ static int hex_char_val(char c) {
+diff --git a/main/net/wifi.cpp b/main/net/wifi.cpp
+--- a/main/net/wifi.cpp
++++ b/main/net/wifi.cpp
+@@ -1,4 +1,5 @@
+ #include "wifi.h"
++#include "eh_agent.h"
+ #include "config.h"
+ #include "log.h"
+ #include "notifications.h"
+@@ -58,33 +59,37 @@ void k85_wifi_set_low_mem(bool on) { s_low_mem = on; }
+ void k85_wifi_init(void) {
+     if (s_inited) return;
+ 
+-    esp_err_t nvs_err = nvs_flash_init();
+-    if (nvs_err == ESP_ERR_NVS_NO_FREE_PAGES || nvs_err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+-        nvs_flash_erase();
+-        nvs_err = nvs_flash_init();
+-    }
++    /* EspHub already initialized NVS; never erase shared NVS storage. */
++    (void)nvs_flash_init();
+ 
+     // netif и дефолтный event loop создаются один раз за всё время жизни
+     // прошивки — пересоздавать их на каждый init/deinit цикл нельзя (это
+     // не то, что реально освобождает esp_wifi_deinit(), а отдельные
+     // сущности, которые просто незачем плодить повторно).
+     if (!s_netif_created) {
+         esp_netif_init();
+         esp_event_loop_create_default();
+-        s_netif = esp_netif_create_default_wifi_sta();
++        s_netif = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
++        if (!s_netif) {
++            s_netif = esp_netif_create_default_wifi_sta();
++        }
+         s_netif_created = true;
+     }
+ 
+-    wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
+-    if (s_low_mem) {
+-        cfg.static_rx_buf_num = 4;
+-        cfg.dynamic_rx_buf_num = 8;
+-        cfg.tx_buf_type = 1;            // WIFI_DYNAMIC_TX_BUFFER
+-        cfg.static_tx_buf_num = 0;
+-        cfg.dynamic_tx_buf_num = 16;
+-        cfg.rx_ba_win = 4;              // must not exceed the static / dynamic rx buffer counts
++    wifi_mode_t cur_mode = WIFI_MODE_NULL;
++    bool wifi_already_inited = (esp_wifi_get_mode(&cur_mode) == ESP_OK);
++    if (!wifi_already_inited) {
++        wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
++        if (s_low_mem) {
++            cfg.static_rx_buf_num = 4;
++            cfg.dynamic_rx_buf_num = 8;
++            cfg.tx_buf_type = 1;            // WIFI_DYNAMIC_TX_BUFFER
++            cfg.static_tx_buf_num = 0;
++            cfg.dynamic_tx_buf_num = 16;
++            cfg.rx_ba_win = 4;              // must not exceed the static / dynamic rx buffer counts
++        }
++        esp_wifi_init(&cfg);
+     }
+-    esp_wifi_init(&cfg);
+ 
+     // Регистрируем обработчики событий только если их ещё нет (после
+     // k85_wifi_stop() они снимаются и обнуляются — иначе тут задвоились бы
+@@ -98,8 +102,16 @@ void k85_wifi_init(void) {
+                                              &wifi_event_handler, nullptr, &s_ip_evt_instance);
+     }
+ 
+-    esp_wifi_set_mode(WIFI_MODE_STA);
+-    esp_wifi_start();
++    if (!wifi_already_inited) {
++        esp_wifi_set_mode(WIFI_MODE_STA);
++        esp_wifi_start();
++    } else if (s_netif) {
++        esp_netif_ip_info_t ip_info = {};
++        if (esp_netif_get_ip_info(s_netif, &ip_info) == ESP_OK && ip_info.ip.addr != 0) {
++            s_connected = true;
++            if (s_wifi_event_group) xEventGroupSetBits(s_wifi_event_group, WIFI_CONNECTED_BIT);
++        }
++    }
+ 
+     s_inited = true;
+ }
+@@ -194,6 +206,7 @@ void k85_wifi_disconnect(void) {
+ void k85_wifi_stop(void) {
+     if (!s_inited) return;
+ 
++    (void)eh_wifi_set_managed(false);
+     esp_wifi_stop();
+     esp_wifi_deinit();
+     s_low_mem = false;   // K85WIFILOW: the profile applies to one init only

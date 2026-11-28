@@ -1,0 +1,52 @@
+diff --git a/firmware/sticks3/src/main.c b/firmware/sticks3/src/main.c
+--- a/firmware/sticks3/src/main.c
++++ b/firmware/sticks3/src/main.c
+@@ -147,44 +147,14 @@ static float clampf(float value, float minimum, float maximum)
+ 
+ static void restore_codex_default_boot(void)
+ {
+-    const esp_partition_t *running = esp_ota_get_running_partition();
+-    const esp_partition_t *codex = esp_partition_find_first(
+-        ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_OTA_1, NULL);
+-    if (!running || !codex) {
+-        ESP_LOGW(TAG, "Codex default partition unavailable");
+-        return;
+-    }
+-    if (running == codex) {
+-        return;
+-    }
+-    esp_err_t err = esp_ota_set_boot_partition(codex);
+-    if (err == ESP_OK) {
+-        ESP_LOGI(
+-            TAG, "next boot defaults to %s; hourglass remains active now",
+-            codex->label);
+-    } else {
+-        ESP_LOGE(
+-            TAG, "failed to restore Codex default boot: %s",
+-            esp_err_to_name(err));
+-    }
++    /* Boot partition selection is managed by EspHub; do not alter otadata. */
+ }
+ 
+ static void switch_to_other_app(void)
+ {
+-    const esp_partition_t *running = esp_ota_get_running_partition();
+-    const esp_partition_t *next = esp_ota_get_next_update_partition(NULL);
+-    if (!running || !next || next == running) {
+-        ESP_LOGE(TAG, "app switch target unavailable");
+-        return;
+-    }
+-    esp_err_t err = esp_ota_set_boot_partition(next);
+-    if (err != ESP_OK) {
+-        ESP_LOGE(TAG, "app switch failed: %s", esp_err_to_name(err));
+-        return;
+-    }
+-    ESP_LOGI(TAG, "switch app %s -> %s", running->label, next->label);
+-    vTaskDelay(pdMS_TO_TICKS(120));
+-    esp_restart();
++    ESP_LOGW(
++        TAG,
++        "Skipping direct partition switch; firmware switching is managed by EspHub");
+ }
+ 
+ static bool lvgl_lock(void)

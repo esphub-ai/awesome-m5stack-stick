@@ -1,0 +1,14 @@
+{
+  "id": "84d4c5fa-e25a-4825-8365-f42adc5c4772",
+  "name": "Nostalgic Fruit Machine",
+  "description": "Retro arcade fruit machine game for M5Stack StickS3 with LVGL 9.2 graphics, BMI270 tilt navigation, ES8311 sound effects, and NVS high-score persistence.",
+  "boards": [
+    "m5stack/sticks3"
+  ],
+  "upstream": "https://github.com/oliverxing2025/nostalgic-fruit-machine/tree/e18d28a816e7644e51481adc8844f911696a7cad",
+  "tags": [
+    "game",
+    "lvgl"
+  ],
+  "author_id": "oliverxing2025"
+}

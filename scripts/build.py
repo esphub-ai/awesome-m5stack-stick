@@ -43,6 +43,7 @@ BOARDS = {
         "soc": "esp32s3",
         "flash_mb": 8,
         "flash_bus": "quad",
+        "psram": "octal",
         "m5_board_id": 26,
     },
 }

@@ -1,0 +1,3 @@
+dependencies:
+  candy_bricks:
+    path: "${EH_PROJECT_DIR}/candy_bricks"
