@@ -5,6 +5,18 @@
   "boards": [
     "m5stack/sticks3"
   ],
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/screen2.png"
+    },
+    {
+      "file": "images/screen3.png"
+    }
+  ],
   "upstream": "https://github.com/78/xiaozhi-esp32/tree/2b8e1f34b0b6288a1f6de1cacd4d42626914ee72/main/boards/m5stack-stick-s3",
   "tags": [
     "ai",

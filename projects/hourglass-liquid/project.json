@@ -5,6 +5,18 @@
   "boards": [
     "m5stack/sticks3"
   ],
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/screen2.png"
+    },
+    {
+      "file": "images/screen3.png"
+    }
+  ],
   "upstream": "https://github.com/oliverxing2025/VibeStick-Hourglass-Liquid/tree/e88427af96057bceb8d1687d7bbeba97fe56ac03",
   "tags": [
     "simulation",
