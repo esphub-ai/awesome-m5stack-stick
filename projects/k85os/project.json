@@ -5,6 +5,18 @@
   "boards": [
     "m5stack/sticks3"
   ],
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/screen2.png"
+    },
+    {
+      "file": "images/screen3.png"
+    }
+  ],
   "upstream": "https://github.com/kion85/k85OS/tree/b54c796d396a7523d49b5d1590d29b67616a8f19",
   "tags": [
     "os",

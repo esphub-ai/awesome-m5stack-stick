@@ -5,6 +5,18 @@
   "boards": [
     "m5stack/sticks3"
   ],
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/screen2.png"
+    },
+    {
+      "file": "images/screen3.png"
+    }
+  ],
   "upstream": "https://github.com/jayden-sudo/ble-page-turner/tree/ddd3ed3edd4ba3de1774e27526279632bf2bffba",
   "tags": [
     "ble",

@@ -5,6 +5,18 @@
   "boards": [
     "m5stack/sticks3"
   ],
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/screen2.png"
+    },
+    {
+      "file": "images/screen3.png"
+    }
+  ],
   "upstream": "https://github.com/oliverxing2025/nostalgic-fruit-machine/tree/e18d28a816e7644e51481adc8844f911696a7cad",
   "tags": [
     "game",
