@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: MIT
-#include "eh_agent.h"
+#include "stick_bootloader.h"
 
 extern "C" void ble_page_turner_main(void);
 
 extern "C" void app_main(void)
 {
-    ESP_ERROR_CHECK(eh_agent_start());
-    ESP_ERROR_CHECK(eh_manage_wifi());
+    stick_check_bootloader_button();
     ble_page_turner_main();
 }

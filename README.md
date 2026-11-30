@@ -20,6 +20,31 @@ EspHub projects and firmware examples for the **M5Stack Stick** series (`m5stack
 | `nostalgic-fruit-machine` | Nostalgic Fruit Machine | `m5stack/sticks3` | `84d4c5fa-e25a-4825-8365-f42adc5c4772` |
 | `xiaozhi` | XiaoZhi AI Assistant | `m5stack/sticks3` | `4114acdb-5fe5-4511-8bdd-0416f8328742` |
 
+## Manually Entering EspHub Bootloader
+
+Normally, an online device switches into **EspHub Bootloader** mode wirelessly via EspHub (`bootloader_enter`). If the device is offline—for example, running an offline low-power BLE-only app like `ble-page-turner`, moved to a new Wi-Fi environment, or unable to reach EspHub—every project in this repository supports a **physical boot-key trigger** (`common/app/main/stick_bootloader.h` calling `eh_enter_bootloader()`):
+
+### M5Stack StickS3
+1. Press and **hold `KEY2` (the right-side user button, GPIO 12)**.
+2. While holding `KEY2`, **short-click the left-side Power/Reset button** (or power on the device).
+3. Keep holding `KEY2` for **~1.5 seconds**, then release.
+
+At the very start of `app_main()` (before Wi-Fi, BLE, or UI initialization), the firmware samples `KEY2` for ~50 ms; if held low, it initializes NVS and calls `eh_enter_bootloader()` to reboot straight into **EspHub Bootloader** mode, where the device reconnects to your saved Wi-Fi (or opens the `EspHub-XXXX` setup hotspot if offline) ready for wireless OTA.
+
+*(For `m5stack/stickc-plus2`, the shared helper maps to `BtnB` / GPIO 39.)*
+
+### EspHub Bootloader vs. ROM Boot Mode (Download Mode)
+
+Do not confuse **EspHub Bootloader** with the ESP32-S3 hardware **Boot Mode (ROM Download Mode)**:
+
+| Aspect | **EspHub Bootloader (Launcher Mode)** | **ROM Boot Mode (Download Mode)** |
+|---|---|---|
+| **What runs** | EspHub Launcher firmware (`launcher_a` / `launcher_b` in flash) | ESP32-S3 built-in mask ROM (`waiting for download`) |
+| **How to enter on StickS3** | **Wireless:** EspHub `bootloader_enter`<br>**Physical:** Hold **right `KEY2`** + short-click **left Power button** (~1.5 s) | **Long-press the left Power button** (M5PM1 hardware download latch) while connected over USB |
+| **Primary use** | **Wireless OTA** app/bootloader updates, remote partition layout changes, and local Wi-Fi recovery (`EH-WIFI` over USB serial or `EspHub-XXXX` hotspot) | **USB flashing with `esptool`** — only needed for first-time EspHub initialization or recovering a corrupted/non-booting flash |
+| **Data & Wi-Fi preserved** | **Yes** — keeps device identity and saved Wi-Fi credentials in NVS | Depends on `esptool` flags (`--erase-all` wipes all flash and NVS) |
+| **How to exit** | Install or start an app via EspHub (`ota_install` / `bootloader_exit`) | Short-click the left Power button or power-cycle to release the hardware download latch |
+
 ## Local Validation & Build
 
 ```bash
