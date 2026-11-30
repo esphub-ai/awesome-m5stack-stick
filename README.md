@@ -6,6 +6,7 @@ EspHub projects and firmware examples for the **M5Stack Stick** series (`m5stack
 
 | Board ID | Model | SoC | Flash / PSRAM | `m5_board_id` |
 |---|---|---|---|---|
+| `m5stack/stickc-plus` | M5Stack StickC-Plus | `esp32` | 4 MB (Quad) | `4` |
 | `m5stack/stickc-plus2` | M5Stack StickC-Plus2 | `esp32` | 8 MB (Quad) | `5` |
 | `m5stack/sticks3` | M5Stack StickS3 | `esp32s3` | 8 MB (Quad) / 8 MB PSRAM (Octal) | `26` |
 
@@ -32,7 +33,10 @@ Normally, an online device switches into **EspHub Bootloader** mode wirelessly v
 
 At the very start of `app_main()` (before Wi-Fi, BLE, or UI initialization), the firmware samples `KEY2` for ~50 ms; if held low, it initializes NVS and calls `eh_enter_bootloader()` to reboot straight into **EspHub Bootloader** mode, where the device reconnects to your saved Wi-Fi (or opens the `EspHub-XXXX` setup hotspot if offline) ready for wireless OTA.
 
-*(For `m5stack/stickc-plus2`, the shared helper maps to `BtnB` / GPIO 39.)*
+| Board | Recovery button |
+|---|---|
+| `m5stack/stickc-plus` | Hold BtnB (side button, GPIO 39) while powering on. |
+| `m5stack/stickc-plus2` | Hold BtnB (side button, GPIO 39) while powering on. |
 
 ### EspHub Bootloader vs. ROM Boot Mode (Download Mode)
 

@@ -33,6 +33,12 @@ CHIP_IDS = {
 }
 
 BOARDS = {
+    "m5stack/stickc-plus": {
+        "soc": "esp32",
+        "flash_mb": 4,
+        "flash_bus": "quad",
+        "m5_board_id": 4,
+    },
     "m5stack/stickc-plus2": {
         "soc": "esp32",
         "flash_mb": 8,
