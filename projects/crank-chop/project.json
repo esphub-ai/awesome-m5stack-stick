@@ -1,0 +1,26 @@
+{
+  "id": "ef495be4-e728-426b-b0af-971eca5f279b",
+  "name": "Crank Chop",
+  "description": "Playdate-style crank cucumber slicing mini-game for M5Stack StickS3 + M5Stack Chain Encoder with 50 FPS landscape pixel art, flying slices, ES8311 chop SFX, RGB LED feedback, Zen & 30s Rush modes, and KEY2 boot-key recovery.",
+  "boards": [
+    "m5stack/sticks3"
+  ],
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/screen2.png"
+    },
+    {
+      "file": "images/screen3.png"
+    }
+  ],
+  "tags": [
+    "game",
+    "encoder",
+    "audio"
+  ],
+  "author_id": "esphub"
+}

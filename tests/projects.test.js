@@ -53,6 +53,7 @@ test("repository passes full manifest and entrypoint validation", async () => {
   const expectedSlugs = [
     "ble-page-turner",
     "candy-bricks",
+    "crank-chop",
     "hourglass-liquid",
     "k85os",
     "nostalgic-fruit-machine",
@@ -72,7 +73,7 @@ test("repository passes full manifest and entrypoint validation", async () => {
     }
     assert.equal(p.repo_path, `projects/${p.slug}`);
   }
-  assert.equal(totalTargets, 6);
+  assert.equal(totalTargets, 7);
 });
 
 test("detectImageContentType checks magic headers and extensions", () => {
@@ -94,7 +95,7 @@ test("planBuilds handles initial push, code edits, metadata-only edits, shared i
   const initial = planBuilds({ allProjects: all, changedFiles: null, sha });
   assert.equal(initial.version, "a".repeat(12));
   assert.equal(initial.buildProjects.length, all.length);
-  assert.equal(initial.buildTargets.length, 6);
+  assert.equal(initial.buildTargets.length, 7);
   assert.equal(initial.publish, true);
 
   const singleEdit = planBuilds({
@@ -127,7 +128,7 @@ test("planBuilds handles initial push, code edits, metadata-only edits, shared i
     eventName: "pull_request",
     sha,
   });
-  assert.equal(sharedEdit.buildTargets.length, 6);
+  assert.equal(sharedEdit.buildTargets.length, 7);
 
   const stickcFiltered = planBuilds({
     allProjects: all,
@@ -143,7 +144,7 @@ test("planBuilds handles initial push, code edits, metadata-only edits, shared i
     manualBoard: "m5stack/sticks3",
     sha,
   });
-  assert.equal(sticks3Filtered.buildTargets.length, 6);
+  assert.equal(sticks3Filtered.buildTargets.length, 7);
   for (const t of sticks3Filtered.buildTargets) {
     assert.ok(t.endsWith(":m5stack/sticks3"));
   }
@@ -157,7 +158,7 @@ test("planBuilds handles initial push, code edits, metadata-only edits, shared i
     sha,
   });
   assert.equal(tagged.version, "1.2.3");
-  assert.equal(tagged.buildTargets.length, 6);
+  assert.equal(tagged.buildTargets.length, 7);
   assert.equal(tagged.publish, true);
 });
 

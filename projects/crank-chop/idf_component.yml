@@ -1,0 +1,4 @@
+dependencies:
+  crank_chop:
+    path: "${EH_PROJECT_DIR}/crank_chop"
+  espressif/esp_codec_dev: "^1.3.0"
