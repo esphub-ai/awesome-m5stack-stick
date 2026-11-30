@@ -16,20 +16,19 @@ esp_err_t eh_nvs_init(void);
 /* Check the physical Bootloader recovery button at boot.
  * - M5Stack StickS3 (BOARD_ID == 26): hold KEY2 (right-side button, GPIO 12,
  *   active-low with internal pull-up) while powering on or clicking reset.
- * - M5Stack StickC-Plus2 (BOARD_ID == 5): hold BtnB (side button, GPIO 39,
+ * - M5Stack StickC-Plus / Plus2 (BOARD_ID == 4 / 5): hold BtnB (side button, GPIO 39,
  *   active-low with external pull-up).
  * If held for ~50 ms, reboots immediately into EspHub Bootloader mode.
  */
 static inline void stick_check_bootloader_button(void)
 {
-#if defined(BOARD_ID) && BOARD_ID == 26
+#if defined(BOARD_ID) && (BOARD_ID == 4 || BOARD_ID == 5 || BOARD_ID == 26)
+#if BOARD_ID == 26
     const gpio_num_t btn_gpio = GPIO_NUM_12;
     const gpio_pullup_t pullup = GPIO_PULLUP_ENABLE;
-#elif defined(BOARD_ID) && BOARD_ID == 5
+#else
     const gpio_num_t btn_gpio = GPIO_NUM_39;
     const gpio_pullup_t pullup = GPIO_PULLUP_DISABLE;
-#else
-    return;
 #endif
 
     const gpio_config_t io = {
@@ -60,6 +59,7 @@ static inline void stick_check_bootloader_button(void)
     if (err != ESP_OK) {
         ESP_LOGE("stick_boot", "eh_enter_bootloader failed: %s", esp_err_to_name(err));
     }
+#endif
 }
 
 #ifdef __cplusplus

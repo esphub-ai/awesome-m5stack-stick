@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 export const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 export const defaultRepoUrl = "https://github.com/esphub-ai/awesome-m5stack-stick";
-export const supportedBoards = new Set(["m5stack/stickc-plus2", "m5stack/sticks3"]);
+export const supportedBoards = new Set(["m5stack/stickc-plus", "m5stack/stickc-plus2", "m5stack/sticks3"]);
 
 export const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const uuidPattern =
