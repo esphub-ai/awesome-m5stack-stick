@@ -1,7 +1,7 @@
 {
   "id": "c1a8ddb6-2858-4b4c-99de-1e7532ec7e9c",
   "name": "Hourglass Liquid",
-  "description": "Gravity-driven liquid-sand hourglass simulation for M5Stack StickS3 using LVGL 9.2, BMI270 accelerometer physics, and ES8311 completion chimes.",
+  "description": "EspHub port of oliverxing2025/VibeStick-Hourglass-Liquid (commit e88427af) for M5Stack StickS3. Gravity-driven liquid-sand hourglass simulation for M5Stack StickS3 using LVGL 9.2, BMI270 accelerometer physics, and ES8311 completion chimes.",
   "boards": [
     "m5stack/sticks3"
   ],

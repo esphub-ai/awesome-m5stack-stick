@@ -1,7 +1,7 @@
 {
   "id": "2f3fce8f-41d8-445d-9d16-6ecdb3bceb74",
   "name": "k85OS",
-  "description": "Full-featured C++ operating system for M5Stack StickS3 featuring desktop/menu UI, file manager, Lua & JS scripting, web radio, browser, MQTT, BLE Air Mouse, games, and diagnostics.",
+  "description": "EspHub port of kion85/k85OS (commit b54c796d) for M5Stack StickS3. Full-featured C++ operating system for M5Stack StickS3 featuring desktop/menu UI, file manager, Lua & JS scripting, web radio, browser, MQTT, BLE Air Mouse, games, and diagnostics.",
   "boards": [
     "m5stack/sticks3"
   ],

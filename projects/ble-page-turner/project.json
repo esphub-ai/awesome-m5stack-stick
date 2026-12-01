@@ -1,7 +1,7 @@
 {
   "id": "6f16df23-91b5-4a38-863f-3a31c79052af",
   "name": "BLE Page Turner",
-  "description": "Low-power Bluetooth LE HID page turner for M5Stack StickS3 with NimBLE consumer/keyboard reports, M5PM1 battery monitoring, and quick status display.",
+  "description": "EspHub port of jayden-sudo/ble-page-turner (commit ddd3ed3e) for M5Stack StickS3. Low-power Bluetooth LE HID page turner for M5Stack StickS3 with NimBLE consumer/keyboard reports, M5PM1 battery monitoring, and quick status display.",
   "boards": [
     "m5stack/sticks3"
   ],
