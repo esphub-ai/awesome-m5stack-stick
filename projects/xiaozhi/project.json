@@ -1,7 +1,7 @@
 {
   "id": "4114acdb-5fe5-4511-8bdd-0416f8328742",
   "name": "XiaoZhi AI Assistant",
-  "description": "XiaoZhi AI voice assistant firmware for M5Stack StickS3 with MCP tool calling, ES8311 audio codec, M5PM1 power management, LVGL 9 display UI, and WebSocket/MQTT voice protocols.",
+  "description": "EspHub port of 78/xiaozhi-esp32 (commit 2b8e1f34) for M5Stack StickS3. XiaoZhi AI voice assistant firmware for M5Stack StickS3 with MCP tool calling, ES8311 audio codec, M5PM1 power management, LVGL 9 display UI, and WebSocket/MQTT voice protocols.",
   "boards": [
     "m5stack/sticks3"
   ],

@@ -1,7 +1,7 @@
 {
   "id": "7c3f5f3d-543e-413b-add3-825bc2e973c7",
   "name": "Candy Bricks",
-  "description": "Motion-controlled candy breakout game for M5Stack StickS3 with 25 levels, 5 chapters, LVGL 9.2 visuals, BMI270 tilt paddle control, and ES8311 audio.",
+  "description": "EspHub port of oliverxing2025/candy-bricks (commit cc6efde6) for M5Stack StickS3. Motion-controlled candy breakout game for M5Stack StickS3 with 25 levels, 5 chapters, LVGL 9.2 visuals, BMI270 tilt paddle control, and ES8311 audio.",
   "boards": [
     "m5stack/sticks3"
   ],
