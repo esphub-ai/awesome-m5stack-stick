@@ -150,6 +150,7 @@ export function planBuilds({
 
   const buildProjects = [...activeBuildSlugs].sort();
   const metadataProjects = [...metadataSet]
+    .filter((slug) => bySlug.get(slug).sync_metadata !== false)
     .filter((slug) => !boardFilter || bySlug.get(slug).boards.includes(boardFilter))
     .sort();
   const publish =
@@ -203,7 +204,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
 
   const changedFiles = detectChangedFiles(eventName, baseSha, sha);
   const plan = planBuilds({
-    allProjects: projects.map((p) => ({ slug: p.slug, boards: p.boards })),
+    allProjects: projects.map((p) => ({ slug: p.slug, boards: p.boards, sync_metadata: p.sync_metadata })),
     changedFiles,
     eventName,
     refType,

@@ -20,7 +20,7 @@ EspHub projects and firmware examples for the **M5Stack Stick** series (`m5stack
 | `hourglass-liquid` | Hourglass Liquid | `m5stack/sticks3` | `c1a8ddb6-2858-4b4c-99de-1e7532ec7e9c` |
 | `k85os` | k85OS | `m5stack/sticks3` | `2f3fce8f-41d8-445d-9d16-6ecdb3bceb74` |
 | `nostalgic-fruit-machine` | Nostalgic Fruit Machine | `m5stack/sticks3` | `84d4c5fa-e25a-4825-8365-f42adc5c4772` |
-| `xiaozhi` | XiaoZhi AI Assistant | `m5stack/sticks3` | `4114acdb-5fe5-4511-8bdd-0416f8328742` |
+| `xiaozhi` | XiaoZhi AI Assistant | `m5stack/sticks3` | `a75642a4-3cf4-4cd9-aace-cf740ed79418` |
 
 ## Manually Entering EspHub Bootloader
 
