@@ -87,9 +87,9 @@ test("detectImageContentType checks magic headers and extensions", () => {
 
 test("planBuilds handles initial push, code edits, metadata-only edits, shared inputs, board filter, and tags", async () => {
   const { projects } = await validateRepo();
-  const all = projects.map((p) => ({ slug: p.slug, boards: p.boards }));
+  const all = projects.map((p) => ({ slug: p.slug, boards: p.boards, sync_metadata: p.sync_metadata }));
   const sha = "a".repeat(40);
-  const sample = all.find((p) => p.slug === "nostalgic-fruit-machine");
+  const sample = all.find((p) => p.slug === "ble-page-turner");
   assert.ok(sample);
 
   const initial = planBuilds({ allProjects: all, changedFiles: null, sha });
