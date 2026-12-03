@@ -17,6 +17,7 @@ EspHub projects and firmware examples for the **M5Stack Stick** series (`m5stack
 | `ble-page-turner` | BLE Page Turner | `m5stack/sticks3` | `6f16df23-91b5-4a38-863f-3a31c79052af` |
 | `candy-bricks` | Candy Bricks | `m5stack/sticks3` | `7c3f5f3d-543e-413b-add3-825bc2e973c7` |
 | `crank-chop` | Crank Chop | `m5stack/sticks3` | `ef495be4-e728-426b-b0af-971eca5f279b` |
+| `esp-probe` | ESP Probe | `m5stack/sticks3` | `847fb112-f69c-477e-be74-241b775988c9` |
 | `hourglass-liquid` | Hourglass Liquid | `m5stack/sticks3` | `c1a8ddb6-2858-4b4c-99de-1e7532ec7e9c` |
 | `k85os` | k85OS | `m5stack/sticks3` | `2f3fce8f-41d8-445d-9d16-6ecdb3bceb74` |
 | `nostalgic-fruit-machine` | Nostalgic Fruit Machine | `m5stack/sticks3` | `84d4c5fa-e25a-4825-8365-f42adc5c4772` |

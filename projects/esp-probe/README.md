@@ -1,0 +1,57 @@
+# ESP Probe (M5Stack StickS3)
+
+Turn an **M5Stack StickS3** into a dedicated, unattended **1-to-1 ESP32 flasher, out-of-band debugger, and EspHub serial console bridge** — replacing a Linux SBC for automated RST/BOOT/POWER control and UART flashing across ESP32, S2, S3, C2, C3, C5, C6, C61, H2, P4, and **ESP32-S31**.
+
+## Default Wiring (StickS3 Top Hat2-Bus 2.54 mm Header)
+
+| StickS3 Hat2 Pin | GPIO | Direction | Target ESP32 Signal | Notes |
+| --- | --- | --- | --- | --- |
+| Pin 1 (`GND`) | — | Common | `GND` | Common ground required |
+| Pin 2 | `G5` | Output (`UART1 TX`) | `RX0` | 3.3 V TTL |
+| Pin 4 | `G4` | Input (`UART1 RX`) | `TX0` | 3.3 V TTL |
+| Pin 6 | `G6` | Open-Drain | `RST / EN` | Pull low via open-drain / NPN / optocoupler |
+| Pin 8 | `G7` | Open-Drain | `BOOT` (`GPIO0` / `GPIO9`) | Pull low via open-drain / NPN / optocoupler |
+| Pin 9 | `G8` | Output | `POWER` key / load switch | Parallel optocoupler/relay for physical power key, or external VBUS MOSFET |
+| Pin 3 (`EXT_5V`) | M5PM1 | Optional 5 V out | `5V` (optional) | **OFF by default** for safety; toggle via `ext5v` only if target has no external power |
+
+All pins and baud rates can be reconfigured at runtime via `{"op":"pins",...}` (saved to NVS) within StickS3's safe exposed GPIOs (`1, 2, 4, 5, 6, 7, 8, 9, 10, 43, 44`, including Grove Port A `G9`/`G10`).
+
+## Unified Control Surface (MQTT + CLI + HTTP Web Console)
+
+- **Web Console & REST API**: `http://<stick-ip>/` on LAN and `https://<device-slug>.esphub.sh/` via EspHub Reverse Tunnel.
+  - `GET /` — Embedded dark-mode Web Console (target controls, URL/plan/local `.bin` flasher, `EH-WIFI` panel, pin editor, live UART0 terminal).
+  - `GET /api/status` — Full probe, target, GPIO, network, and flash progress state.
+  - `GET /api/logs?after=<cursor>&limit=<n>` — Cursor-based 64 KB PSRAM UART0 ring buffer reader.
+  - `POST /api/cmd` — Unified JSON command endpoint (identical schema to MQTT).
+  - `POST /api/flash/raw?offset=0x0&reset=1&label=app.bin` — Direct raw binary upload from browser or `curl`.
+- **EspHub MQTT (`devices_send`)**: Send any `{"op":"..."}` JSON command directly to the StickS3 device ID and receive a compact JSON reply (<= 1024 B) plus `probe_progress` / `probe_flash_done` telemetry events.
+- **EspHub Remote CLI (`probe`)**: `probe status|reset|boot|id|otadata|erase|pwr [ms]|ext5v <0|1>|wifi <scan|status>|cmd <line>`.
+
+### Supported JSON Operations (`op`)
+
+| `op` | Example | Description |
+| --- | --- | --- |
+| `status` | `{"op":"status"}` | Probe, target chip/MAC, GPIO, progress, network |
+| `pins` | `{"op":"pins","tx":5,"rx":4,"rst":6,"boot":7,"pwr":8}` | Read or update Hat2/Grove pin mapping & baud rates |
+| `enter_boot` | `{"op":"enter_boot"}` | Assert BOOT -> pulse RST -> release BOOT (ROM download mode) |
+| `reset` | `{"op":"reset"}` | Hard reset target into normal console mode @ 115200 |
+| `power_press` | `{"op":"power_press","duration_ms":8000}` | Press target POWER optocoupler (short click or 8 s force-off) |
+| `power_cycle` | `{"op":"power_cycle","off_ms":800}` | Set UART Hi-Z (prevents back-powering), cut power, restore |
+| `ext5v` | `{"op":"ext5v","enabled":true}` | Toggle StickS3 M5PM1 `EXT_5V` boost rail |
+| `probe` | `{"op":"probe","stub":true,"baud":460800}` | Sync ROM, upload chip stub, read chip/MAC/flash size, raise baud |
+| `read_otadata` | `{"op":"read_otadata","offset":"0xf000"}` | Read 8 KB `otadata`, verify CRC32, decode active OTA slot |
+| `read_flash` | `{"op":"read_flash","offset":"0x8000","length":256}` | Read flash bytes as hex |
+| `erase_flash` / `erase_region` | `{"op":"erase_flash"}` | Full chip or 4 KB-aligned region erase |
+| `flash_url` | `{"op":"flash_url","offset":"0x20000","url":"...","sha256":"..."}` | Stream HTTP(S) binary directly into target flash with MD5 + SHA-256 verify |
+| `flash_plan` | `{"op":"flash_plan","erase_all":true,"reset_after":true,"files":[...]}` | Execute multi-file EspHub `devices_create` plan (supports `Authorization` header for private `nvs.bin`) |
+| `eh_wifi` | `{"op":"eh_wifi","wifi_op":"wifi.scan"}` | Send `EH-WIFI` JSON (`wifi.scan`, `wifi.join`, `wifi.status`) and return parsed reply |
+| `serial_cmd` / `serial_send` | `{"op":"serial_cmd","line":"version"}` | Send Launcher/app serial command and capture reply |
+| `logs` / `logs_clear` | `{"op":"logs","after":0,"limit":4096}` | Read or clear target UART0 log buffer |
+
+## On-Device LCD & Buttons
+
+- **Page 1 (Status)**: Target chip, stub badge, MAC, flash size, baud rate, GPIO pills (`RST`/`BOOT`/`PWR`/`5V`), IP/HUB/WEB badges.
+- **Page 2 (Flash Job)**: Auto-displayed during flashing — file index, label & offset, progress bar, KB/s, MD5 & SHA-256 status.
+- **Page 3 (UART0 Log)**: Live scrolling target console with color-coded `EH-WIFI`, `[probe]`, and error lines.
+- **Page 4 (Hat2 Pins)**: On-screen StickS3 Hat2 wiring cheat sheet.
+- **KEY1**: Cycle LCD pages. **KEY2 (short press)**: Flip screen 180°. **KEY2 (hold at boot)**: Enter EspHub Bootloader.

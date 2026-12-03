@@ -1,0 +1,3 @@
+dependencies:
+  esp_probe:
+    path: "${EH_PROJECT_DIR}/esp_probe"
