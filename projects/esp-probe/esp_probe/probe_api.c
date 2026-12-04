@@ -141,6 +141,16 @@ static cJSON *build_status_object(bool compact)
     cJSON_AddBoolToObject(gpio, "pwr", st.pwr_asserted);
     cJSON_AddBoolToObject(gpio, "ext_5v", st.net.ext_5v_enabled);
 
+    cJSON *bat = cJSON_AddObjectToObject(root, "battery");
+    cJSON_AddBoolToObject(bat, "valid", st.battery.valid);
+    cJSON_AddNumberToObject(bat, "percent", st.battery.percent);
+    cJSON_AddNumberToObject(bat, "vbat_mv", st.battery.vbat_mv);
+    cJSON_AddNumberToObject(bat, "vin_mv", st.battery.vin_mv);
+    cJSON_AddBoolToObject(bat, "charging", st.battery.charging);
+    cJSON_AddBoolToObject(bat, "usb", st.battery.usb_powered);
+    cJSON_AddBoolToObject(bat, "flash_allowed", st.battery.flash_allowed);
+    cJSON_AddNumberToObject(bat, "min_flash_pct", PROBE_MIN_FLASH_BATTERY_PCT);
+
     cJSON *prog = cJSON_AddObjectToObject(root, "progress");
     cJSON_AddBoolToObject(prog, "active", st.progress.active);
     cJSON_AddStringToObject(prog, "phase", st.progress.phase);

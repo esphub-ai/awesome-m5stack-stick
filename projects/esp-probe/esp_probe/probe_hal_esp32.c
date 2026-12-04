@@ -35,21 +35,29 @@ static const char *TAG = "probe_hal";
 #define I2C_FREQ_HZ             100000
 #define M5PM1_ADDR              0x6E
 #define M5PM1_REG_DEVICE_ID     0x00
+#define M5PM1_REG_PWR_SRC       0x04
 #define M5PM1_REG_PWR_CFG       0x06
 #define M5PM1_REG_HOLD_CFG      0x07
 #define M5PM1_REG_I2C_CFG       0x09
 #define M5PM1_REG_GPIO_MODE     0x10
 #define M5PM1_REG_GPIO_OUT      0x11
+#define M5PM1_REG_GPIO_IN       0x12
 #define M5PM1_REG_GPIO_DRV      0x13
+#define M5PM1_REG_GPIO_PUPD0    0x14
 #define M5PM1_REG_GPIO_FUNC0    0x16
+#define M5PM1_REG_VBAT_L        0x22
+#define M5PM1_REG_VIN_L         0x24
 #define M5PM1_PWR_CFG_LDO_EN    BIT(2)
 #define M5PM1_PWR_CFG_BOOST_EN  BIT(3)
 #define M5PM1_PWR_CFG_LED_CTRL  BIT(4)
 #define M5PM1_HOLD_CFG_LDO_HOLD BIT(5)
 #define M5PM1_HOLD_CFG_BST_HOLD BIT(6)
+#define M5PM1_GPIO0_CHG_STAT    BIT(0)
 #define M5PM1_GPIO2_L3B_EN      BIT(2)
 #define M5PM1_GPIO_FUNC_MASK(p) (0x03U << ((p) * 2))
 #define M5PM1_GPIO_FUNC_GPIO(p) (0x00U << ((p) * 2))
+#define M5PM1_GPIO_PUPD_MASK(p) (0x03U << ((p) * 2))
+#define M5PM1_GPIO_PUPD_UP(p)   (0x01U << ((p) * 2))
 
 /* StickS3 ST7789P3 135x240 portrait panel */
 #define LCD_GPIO_MOSI 39
@@ -89,6 +97,16 @@ static bool s_pwr_state = false;
 static esp_err_t pm1_read(uint8_t reg, uint8_t *val)
 {
     return i2c_master_transmit_receive(s_pmic_dev, &reg, 1, val, 1, 100);
+}
+
+static esp_err_t pm1_read16(uint8_t reg_l, uint16_t *val)
+{
+    uint8_t buf[2] = {0, 0};
+    esp_err_t err = i2c_master_transmit_receive(s_pmic_dev, &reg_l, 1, buf, 2, 100);
+    if (err == ESP_OK) {
+        *val = (uint16_t)(((uint16_t)buf[1] << 8) | buf[0]);
+    }
+    return err;
 }
 
 static esp_err_t pm1_write(uint8_t reg, uint8_t val)
@@ -137,6 +155,11 @@ static esp_err_t init_pmic(void)
     ESP_ERROR_CHECK_WITHOUT_ABORT(pm1_write(M5PM1_REG_PWR_CFG, pwr));
     ESP_ERROR_CHECK_WITHOUT_ABORT(pm1_write(M5PM1_REG_HOLD_CFG, hold));
     s_ext5v_on = false;
+
+    /* Configure PM1 GPIO0 (PYG0_CHG_STAT) as input with pull-up (active-low charging). */
+    ESP_ERROR_CHECK_WITHOUT_ABORT(pm1_update(M5PM1_REG_GPIO_FUNC0, M5PM1_GPIO_FUNC_MASK(0), M5PM1_GPIO_FUNC_GPIO(0)));
+    ESP_ERROR_CHECK_WITHOUT_ABORT(pm1_update(M5PM1_REG_GPIO_MODE, M5PM1_GPIO0_CHG_STAT, 0));
+    ESP_ERROR_CHECK_WITHOUT_ABORT(pm1_update(M5PM1_REG_GPIO_PUPD0, M5PM1_GPIO_PUPD_MASK(0), M5PM1_GPIO_PUPD_UP(0)));
 
     ESP_ERROR_CHECK_WITHOUT_ABORT(pm1_update(M5PM1_REG_GPIO_FUNC0, M5PM1_GPIO_FUNC_MASK(2), M5PM1_GPIO_FUNC_GPIO(2)));
     ESP_ERROR_CHECK_WITHOUT_ABORT(pm1_update(M5PM1_REG_GPIO_MODE, 0, M5PM1_GPIO2_L3B_EN));
@@ -559,6 +582,45 @@ void probe_hal_get_net_info(probe_net_info_t *out)
     if (esp_wifi_sta_get_ap_info(&ap) == ESP_OK) {
         snprintf(out->ssid, sizeof(out->ssid), "%s", (const char *)ap.ssid);
     }
+}
+
+void probe_hal_get_battery(probe_battery_info_t *out)
+{
+    if (!out) return;
+    static probe_battery_info_t s_cached;
+    static uint64_t s_last_ms = 0;
+
+    uint64_t now = probe_hal_millis();
+    if (s_last_ms != 0 && (now - s_last_ms) < 1000 && s_cached.valid) {
+        *out = s_cached;
+        return;
+    }
+
+    probe_battery_info_t info;
+    memset(&info, 0, sizeof(info));
+    if (s_pmic_dev) {
+        uint16_t vbat = 0, vin = 0;
+        uint8_t pwr_src = 0, gpio_in = 0xFF;
+        if (pm1_read16(M5PM1_REG_VBAT_L, &vbat) == ESP_OK && vbat > 500 && vbat < 6000) {
+            (void)pm1_read16(M5PM1_REG_VIN_L, &vin);
+            (void)pm1_read(M5PM1_REG_PWR_SRC, &pwr_src);
+            (void)pm1_read(M5PM1_REG_GPIO_IN, &gpio_in);
+
+            info.valid = true;
+            info.vbat_mv = vbat;
+            info.vin_mv = vin;
+            info.percent = probe_battery_mv_to_pct(vbat);
+            info.charging = ((gpio_in & M5PM1_GPIO0_CHG_STAT) == 0);
+            info.usb_powered = (vin >= 4300) || ((pwr_src & 0x01U) != 0);
+            info.flash_allowed = (info.percent >= PROBE_MIN_FLASH_BATTERY_PCT);
+            s_cached = info;
+            s_last_ms = now;
+        }
+    }
+    if (!info.valid) {
+        info.flash_allowed = true; /* fail-open only if PMIC ADC unavailable */
+    }
+    *out = info;
 }
 
 void probe_hal_emit_event(const char *name, const char *json)
