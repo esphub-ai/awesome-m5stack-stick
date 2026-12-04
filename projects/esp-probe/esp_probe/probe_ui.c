@@ -108,6 +108,20 @@ static void draw_header(uint16_t *fb, const char *title, const probe_status_t *s
     fill_rect(fb, 0, 18, W, 1, C_BORDER);
     draw_text(fb, 6, 5, title, C_TEXT, 1);
 
+    if (st->battery.valid) {
+        char btxt[8];
+        snprintf(btxt, sizeof(btxt), "%u%%%s",
+                 (unsigned)st->battery.percent,
+                 st->battery.charging ? "+" : (st->battery.percent < PROBE_MIN_FLASH_BATTERY_PCT ? "!" : ""));
+        uint16_t b_bg = C_GREEN_DK, b_fg = C_GREEN;
+        if (st->battery.percent < PROBE_MIN_FLASH_BATTERY_PCT) {
+            b_bg = C_RED_DK; b_fg = C_RED;
+        } else if (st->battery.percent < 50) {
+            b_bg = C_AMBER_DK; b_fg = C_AMBER;
+        }
+        draw_pill(fb, 92, 3, btxt, b_bg, b_fg);
+    }
+
     const char *badge = "CONS";
     uint16_t b_bg = C_GREEN_DK, b_fg = C_GREEN;
     switch (st->state) {
@@ -194,8 +208,13 @@ static void render_status_page(uint16_t *fb, const probe_status_t *st)
     snprintf(cnt, sizeof(cnt), "RX:%uK", (unsigned)(st->rx_bytes / 1024U));
     draw_text(fb, 174, 85, cnt, C_MUTED, 1);
 
-    /* Compact pin summary / error line */
-    if (st->last_error[0]) {
+    /* Compact pin summary / low-battery lock / error line */
+    if (st->battery.valid && !st->battery.flash_allowed) {
+        char warn[36];
+        snprintf(warn, sizeof(warn), "LOW BAT %u%% (<%u%%) LOCKED",
+                 (unsigned)st->battery.percent, (unsigned)PROBE_MIN_FLASH_BATTERY_PCT);
+        draw_text_trunc(fb, 6, 102, warn, 28, C_RED);
+    } else if (st->last_error[0]) {
         draw_text_trunc(fb, 6, 102, st->last_error, 28, C_RED);
     } else {
         char pinstr[36];
@@ -261,15 +280,19 @@ static void render_flash_page(uint16_t *fb, const probe_status_t *st)
              (unsigned)st->progress.speed_kbps);
     draw_text_trunc(fb, 12, 81, stats, 27, C_MUTED);
 
-    /* Phase + Verify pills */
-    const char *phase = st->progress.phase[0] ? st->progress.phase : "idle";
-    uint16_t pbg = strcmp(phase, "done") == 0 ? C_GREEN_DK :
-                   (strcmp(phase, "error") == 0 ? C_RED_DK : C_CYAN_DK);
-    uint16_t pfg = strcmp(phase, "done") == 0 ? C_GREEN :
-                   (strcmp(phase, "error") == 0 ? C_RED : C_CYAN);
-    draw_pill(fb, 12, 97, phase, pbg, pfg);
-    draw_pill(fb, 90, 97, "MD5", C_GREEN_DK, C_GREEN);
-    draw_pill(fb, 130, 97, "SHA256", C_GREEN_DK, C_GREEN);
+    /* Phase + Verify pills (or low-battery interlock warning) */
+    if (st->battery.valid && !st->battery.flash_allowed) {
+        draw_pill(fb, 12, 97, "LOW BAT <30% LOCKED", C_RED_DK, C_RED);
+    } else {
+        const char *phase = st->progress.phase[0] ? st->progress.phase : "idle";
+        uint16_t pbg = strcmp(phase, "done") == 0 ? C_GREEN_DK :
+                       (strcmp(phase, "error") == 0 ? C_RED_DK : C_CYAN_DK);
+        uint16_t pfg = strcmp(phase, "done") == 0 ? C_GREEN :
+                       (strcmp(phase, "error") == 0 ? C_RED : C_CYAN);
+        draw_pill(fb, 12, 97, phase, pbg, pfg);
+        draw_pill(fb, 90, 97, "MD5", C_GREEN_DK, C_GREEN);
+        draw_pill(fb, 130, 97, "SHA256", C_GREEN_DK, C_GREEN);
+    }
 
     draw_footer(fb, st);
 }

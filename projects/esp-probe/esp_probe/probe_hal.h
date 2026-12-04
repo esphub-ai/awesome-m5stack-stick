@@ -24,6 +24,17 @@ extern "C" {
 #define PROBE_DEFAULT_PWR_PIN  8  /* Hat2 Pin 9 -> Target POWER key opto / external load switch */
 #define PROBE_DEFAULT_BAUD     115200
 #define PROBE_DEFAULT_FLASH_BAUD 460800
+#define PROBE_MIN_FLASH_BATTERY_PCT 30
+
+typedef struct {
+    bool valid;
+    uint16_t vbat_mv;
+    uint16_t vin_mv;
+    uint8_t percent;
+    bool charging;
+    bool usb_powered;
+    bool flash_allowed;
+} probe_battery_info_t;
 
 typedef struct {
     int tx_pin;
@@ -108,8 +119,10 @@ void probe_hal_toggle_flip(void);
 bool probe_hal_key1_pressed(void);
 bool probe_hal_key2_pressed(void);
 
-/* Network / EspHub status and event reporting. */
+/* Network / EspHub status, battery telemetry, and event reporting. */
 void probe_hal_get_net_info(probe_net_info_t *out);
+void probe_hal_get_battery(probe_battery_info_t *out);
+uint8_t probe_battery_mv_to_pct(uint16_t mv);
 void probe_hal_emit_event(const char *name, const char *json);
 
 /* Mutex for thread-safe engine/log access. */

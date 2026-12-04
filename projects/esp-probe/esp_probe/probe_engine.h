@@ -80,6 +80,7 @@ typedef struct {
     probe_target_info_t target;
     probe_flash_progress_t progress;
     probe_net_info_t net;
+    probe_battery_info_t battery;
     bool rst_asserted;
     bool boot_asserted;
     bool pwr_asserted;

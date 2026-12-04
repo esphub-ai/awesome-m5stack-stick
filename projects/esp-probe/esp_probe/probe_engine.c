@@ -35,6 +35,33 @@ static char *s_log_ring = NULL;
 static size_t s_log_cap = PROBE_LOG_RING_SIZE;
 static uint64_t s_log_total = 0; /* monotonic cursor */
 
+uint8_t probe_battery_mv_to_pct(uint16_t mv)
+{
+    /* Standard 1S LiPo voltage-to-percentage piecewise linear curve (mV -> %). */
+    static const struct { uint16_t mv; uint8_t pct; } kCurve[] = {
+        {3300,   0},
+        {3500,   5},
+        {3650,  15},
+        {3720,  30},
+        {3800,  50},
+        {3920,  75},
+        {4080,  95},
+        {4150, 100},
+    };
+    if (mv <= kCurve[0].mv) return 0;
+    const size_t n = sizeof(kCurve) / sizeof(kCurve[0]);
+    if (mv >= kCurve[n - 1].mv) return 100;
+    for (size_t i = 1; i < n; ++i) {
+        if (mv <= kCurve[i].mv) {
+            uint32_t dm = (uint32_t)(kCurve[i].mv - kCurve[i - 1].mv);
+            uint32_t dp = (uint32_t)(kCurve[i].pct - kCurve[i - 1].pct);
+            uint32_t off = (uint32_t)(mv - kCurve[i - 1].mv);
+            return (uint8_t)(kCurve[i - 1].pct + (off * dp + dm / 2U) / dm);
+        }
+    }
+    return 100;
+}
+
 /* ---- Helpers ----------------------------------------------------------------------- */
 static void set_last_op(const char *op)
 {
@@ -89,6 +116,22 @@ static void log_ring_printf(const char *fmt, ...)
         size_t len = (size_t)n < sizeof(buf) ? (size_t)n : sizeof(buf) - 1;
         log_ring_append((const uint8_t *)buf, len);
     }
+}
+
+static int check_flash_battery_guard(char *err, size_t err_len)
+{
+    probe_battery_info_t bat;
+    probe_hal_get_battery(&bat);
+    if (bat.valid && bat.percent < PROBE_MIN_FLASH_BATTERY_PCT) {
+        set_error(err, err_len,
+                  "battery too low (%u%% < %u%%); charge StickS3 before flashing",
+                  (unsigned)bat.percent, (unsigned)PROBE_MIN_FLASH_BATTERY_PCT);
+        log_ring_printf("[probe] Blocked flash/erase: battery %u%% (%u mV) < %u%%\n",
+                        (unsigned)bat.percent, (unsigned)bat.vbat_mv,
+                        (unsigned)PROBE_MIN_FLASH_BATTERY_PCT);
+        return -1;
+    }
+    return 0;
 }
 
 static const char *chip_to_name(target_chip_t chip)
@@ -420,6 +463,7 @@ void probe_engine_get_status(probe_status_t *out)
     out->boot_asserted = probe_hal_get_boot();
     out->pwr_asserted = probe_hal_get_pwr();
     probe_hal_get_net_info(&out->net);
+    probe_hal_get_battery(&out->battery);
 }
 
 int probe_engine_set_pins(const probe_pin_config_t *cfg, char *err, size_t err_len)
@@ -743,6 +787,9 @@ int probe_engine_erase_flash(char *err, size_t err_len)
 {
     clear_error();
     set_last_op("erase_flash");
+    if (check_flash_battery_guard(err, err_len) != 0) {
+        return -1;
+    }
     if (ensure_loader_connected(true, err, err_len) != 0) {
         return -1;
     }
@@ -770,6 +817,9 @@ int probe_engine_erase_region(uint32_t offset, uint32_t size, char *err, size_t 
 {
     clear_error();
     set_last_op("erase_region");
+    if (check_flash_battery_guard(err, err_len) != 0) {
+        return -1;
+    }
     if ((offset & 0xFFFU) != 0 || size == 0 || (size & 0xFFFU) != 0) {
         set_error(err, err_len, "offset and size must be 4096-byte aligned");
         return -1;
@@ -801,6 +851,9 @@ int probe_engine_flash_buffer(uint32_t offset, const uint8_t *data, size_t len,
     }
     clear_error();
     set_last_op("flash_buffer");
+    if (check_flash_battery_guard(err, err_len) != 0) {
+        return -1;
+    }
 
     if (expected_sha256 && expected_sha256[0]) {
         probe_sha256_ctx_t sha;
@@ -1129,6 +1182,9 @@ int probe_engine_flash_plan(const probe_flash_plan_t *plan, char *err, size_t er
     }
     clear_error();
     set_last_op("flash_plan");
+    if (check_flash_battery_guard(err, err_len) != 0) {
+        return -1;
+    }
 
     uint32_t baud = plan->baud_rate ? plan->baud_rate : s_pins.flash_baud;
     if (probe_engine_connect(plan->use_stub, true, baud, NULL, err, err_len) != 0) {

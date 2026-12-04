@@ -48,6 +48,13 @@ All pins and baud rates can be reconfigured at runtime via `{"op":"pins",...}` (
 | `serial_cmd` / `serial_send` | `{"op":"serial_cmd","line":"version"}` | Send Launcher/app serial command and capture reply |
 | `logs` / `logs_clear` | `{"op":"logs","after":0,"limit":4096}` | Read or clear target UART0 log buffer |
 
+## Battery Telemetry & Low-Battery Flash Lock (`< 30%`)
+
+StickS3 reads real-time battery voltage (`VBAT`), USB input (`VIN`), and charging status (`PM1_G0`) from its onboard **M5PM1** PMIC:
+
+- Live battery percentage (`%`, voltage, charging state) is shown in the **LCD top header**, **Web Console top bar**, and **`status` MQTT/HTTP JSON** (`battery.percent`, `battery.vbat_mv`, `battery.charging`, `battery.flash_allowed`).
+- When battery drops **below 30%**, all destructive flash/erase operations (`flash_url`, `flash_plan`, `flash_b64`, `/api/flash/raw`, `erase_flash`, `erase_region`) are automatically blocked on-device (and disabled in the Web UI) to prevent bricking a target board mid-flash. Non-destructive operations (`status`, `probe`, `read_otadata`, `reset`, `serial_cmd`, `eh_wifi`, `logs`) remain available.
+
 ## On-Device LCD & Buttons
 
 - **Page 1 (Status)**: Target chip, stub badge, MAC, flash size, baud rate, GPIO pills (`RST`/`BOOT`/`PWR`/`5V`), IP/HUB/WEB badges.
