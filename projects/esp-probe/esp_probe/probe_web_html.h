@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
-/* Self-contained dark-mode Web Console for StickS3 ESP Probe (LAN + EspHub Tunnel). */
+/* Self-contained dark-mode Web Console for ESP Probe (LAN + EspHub Tunnel). Board-specific
+ * labels and controls follow the "board" object in /api/status. */
 static const char PROBE_WEB_HTML[] =
 "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
 "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-"<title>ESP Probe — StickS3 Console</title><style>"
+"<title>ESP Probe Console</title><style>"
 ":root{--bg:#0d1117;--card:#161b22;--bd:#30363d;--fg:#e6edf3;--mut:#8b949e;"
 "--acc:#38bdf8;--ok:#2ed573;--warn:#fbbf24;--err:#f87171}"
 "*{box-sizing:border-box}body{margin:0;font:14px/1.45 ui-sans-serif,system-ui,sans-serif;"
@@ -35,7 +36,8 @@ static const char PROBE_WEB_HTML[] =
 "overflow:auto;font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap;color:#a7f3d0}"
 "#out{font:12px ui-monospace,monospace;color:var(--acc);white-space:pre-wrap;margin-top:6px;max-height:140px;overflow:auto}"
 "</style></head><body>"
-"<div class='top'><h1>ESP Probe <span id='st' class='badge'>...</span></h1>"
+"<div class='top'><h1>ESP Probe <span id='st' class='badge'>...</span>"
+"<span id='bname' style='font-size:12px;font-weight:500;color:var(--mut)'></span></h1>"
 "<div class='row' style='margin:0'><span id='bat' class='badge'>BAT --%</span>"
 "<span id='net' class='badge'>offline</span>"
 "<button onclick='refresh()'>Refresh</button></div></div>"
@@ -75,12 +77,12 @@ static const char PROBE_WEB_HTML[] =
 "<button class='pri' onclick='wifiJoin()'>Join</button></div>"
 "<div class='row'><input id='sline' placeholder='Raw serial command (e.g. help, wifi list)' style='flex:1'>"
 "<button onclick='sendSerial()'>Send</button></div></div>"
-"<div class='card'><h2>StickS3 Hat2 GPIO Pins</h2>"
+"<div class='card'><h2 id='ptitle'>Control GPIO Pins</h2>"
 "<div class='row'>TX<input id='ptx' style='width:52px'>RX<input id='prx' style='width:52px'>"
 "RST<input id='prst' style='width:52px'>BOOT<input id='pboot' style='width:52px'>PWR<input id='ppwr' style='width:52px'></div>"
 "<div class='row'>Console<input id='pcbaud' style='width:86px'>Flash<input id='pfbaud' style='width:86px'>"
 "<button class='pri' onclick='savePins()'>Save Pins</button></div>"
-"<div style='font:11px ui-monospace,monospace;color:var(--mut)'>Allowed StickS3 exposed GPIOs: 1,2,4,5,6,7,8,9,10,43,44 (Hat2 + Grove)</div></div>"
+"<div id='phint' style='font:11px ui-monospace,monospace;color:var(--mut)'>Allowed GPIOs: -</div></div>"
 "</div>"
 "<div class='card' style='margin-top:12px'><div class='top' style='margin-bottom:8px'>"
 "<h2 style='margin:0'>Target UART0 Live Console</h2>"
@@ -95,12 +97,15 @@ static const char PROBE_WEB_HTML[] =
 "catch(e){$('out').textContent='Error: '+e;}}"
 "async function refresh(){try{const j=await(await fetch('/api/status')).json();"
 "const st=$('st');st.textContent=j.state||'idle';st.className='badge '+(j.state==='error'?'b-err':j.state==='boot_mode'?'b-warn':j.state==='flashing'?'b-acc':'b-ok');"
+"const bd=j.board||{};if(bd.name){$('bname').textContent=bd.name;document.title='ESP Probe — '+bd.name;"
+"$('ptitle').textContent='GPIO Pins ('+bd.pin_header+')';$('phint').textContent='Allowed GPIOs: '+bd.pin_hint;}"
+"$('bat').style.display=bd.battery===false?'none':'';$('b5v').style.display=bd.ext5v===false?'none':'';"
 "const n=j.net||{};$('net').textContent=(n.ip||'no-ip')+(n.hub?' | HUB':'')+(n.tunnel?' | TUNNEL':'');"
 "const b=j.battery||{};const bel=$('bat');const lock=b.valid&&b.flash_allowed===false;"
 "if(b.valid){const v=(b.vbat_mv/1000).toFixed(2)+'V';bel.textContent='BAT '+b.percent+'% ('+v+')'+(b.charging?' CHG':'')+(lock?' LOCKED':'');"
 "bel.className='badge '+(lock?'b-err':b.percent<50?'b-warn':'b-ok');}"
 "else{bel.textContent='BAT N/A';bel.className='badge';}"
-"['b_furl','b_fraw','b_fplan','b_erase'].forEach(id=>{const el=$(id);if(el){el.disabled=!!lock;el.title=lock?'Battery below 30% — charge StickS3 first':'';}});"
+"['b_furl','b_fraw','b_fplan','b_erase'].forEach(id=>{const el=$(id);if(el){el.disabled=!!lock;el.title=lock?'Battery below 30% — charge the probe first':'';}});"
 "$('batwarn').textContent=lock?'Battery < 30% ('+b.percent+'%): flashing & erase locked until charged':'';"
 "const t=j.target||{},g=j.gpio||{};ext5v=!!g.ext_5v;$('b5v').textContent='EXT_5V: '+(ext5v?'ON':'OFF');"
 "$('tinfo').innerHTML='<span>Chip</span><span>'+(t.chip||'-')+(t.stub?' [stub]':'')+'</span>'"

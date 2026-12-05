@@ -1,0 +1,2 @@
+# M5Stack StickS3: ST7789 LCD, M5PM1 PMIC (battery + EXT_5V), KEY1/KEY2, Hat2 + Grove pins.
+CONFIG_ESP_PROBE_BOARD_STICKS3=y

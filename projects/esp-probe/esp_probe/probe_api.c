@@ -169,6 +169,15 @@ static cJSON *build_status_object(bool compact)
     cJSON_AddNumberToObject(root, "log_cursor", (double)st.log_cursor);
 
     if (!compact) {
+        const probe_board_info_t *bd = probe_hal_board();
+        cJSON *board = cJSON_AddObjectToObject(root, "board");
+        cJSON_AddStringToObject(board, "id", bd->id);
+        cJSON_AddStringToObject(board, "name", bd->name);
+        cJSON_AddStringToObject(board, "pin_header", bd->pin_header);
+        cJSON_AddStringToObject(board, "pin_hint", bd->pin_hint);
+        cJSON_AddBoolToObject(board, "display", bd->has_display);
+        cJSON_AddBoolToObject(board, "battery", bd->has_battery);
+        cJSON_AddBoolToObject(board, "ext5v", bd->has_ext5v);
         add_pins_json(root, &st.pins);
         cJSON *net = cJSON_AddObjectToObject(root, "net");
         cJSON_AddBoolToObject(net, "wifi", st.net.wifi_connected);
@@ -321,6 +330,10 @@ char *probe_api_dispatch(const char *json_in, bool compact_mqtt)
         cJSON_AddBoolToObject(res, "boot", probe_hal_get_boot());
         cJSON_AddBoolToObject(res, "pwr", probe_hal_get_pwr());
     } else if (strcmp(op, "ext5v") == 0) {
+        if (!probe_hal_board()->has_ext5v) {
+            cJSON_Delete(req);
+            return error_json(op, "EXT_5V rail not available on this board");
+        }
         bool en = json_get_bool(req, "enabled", false);
         if (probe_engine_set_ext5v(en) != 0) {
             cJSON_Delete(req);

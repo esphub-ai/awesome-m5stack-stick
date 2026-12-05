@@ -117,7 +117,7 @@ static esp_err_t handle_flash_raw(httpd_req_t *req)
         }
     }
 
-    /* StickS3 has 8MB Octal PSRAM, so buffering up to 4MB keeps HTTP receive fast and reliable. */
+    /* Both supported boards have 8MB Octal PSRAM, so buffering up to 4MB keeps HTTP receive fast and reliable. */
     uint8_t *buf = (uint8_t *)heap_caps_malloc(total, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     if (!buf) {
         buf = (uint8_t *)malloc(total);
