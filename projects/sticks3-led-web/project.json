@@ -1,0 +1,29 @@
+{
+  "id": "3b9d2694-71b0-4943-9230-a66ba77b8064",
+  "name": "StickS3 LED Web",
+  "description": "Turn the M5Stack StickS3 screen into a light and control it from the buttons, a web page or EspHub. The StickS3 has no LED the ESP32-S3 can drive, so the top of the 1.14\" screen is a virtual lamp and the brightness setting drives the LCD backlight. Click KEY1 for the next effect (Rainbow, Breathe, Solid, Blink, Candle, Off), hold it for the next color, and click KEY2 for the next brightness step. The screen shows the lamp, the effect, the color, the brightness and the web address. The web page sets the effect, color and brightness on the LAN at http://<device-ip>/ or from anywhere at https://<device-slug>.esphub.sh through the EspHub tunnel, signed in with the EspHub account that owns the StickS3, and shows button changes within 2 s. EspHub messages (devices_send) and the led console command do the same. Settings survive a restart. Wi-Fi uses the networks saved in EspHub.",
+  "boards": [
+    "m5stack/sticks3"
+  ],
+  "tags": [
+    "display",
+    "lvgl",
+    "interactive"
+  ],
+  "author_id": "esphub",
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/web.png"
+    },
+    {
+      "file": "images/rainbow.png"
+    },
+    {
+      "file": "images/candle.png"
+    }
+  ]
+}

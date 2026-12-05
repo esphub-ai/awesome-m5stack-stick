@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StickS3 LED</title>
+<style>
+  :root { --c: #ff4000; --level: 1; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #0c0d10; color: #e9eaee;
+         font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 440px; margin: 0 auto; padding: 22px 18px 28px; }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: .2px; }
+  .sub { color: #8b8e98; font-size: 13px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+          background: #181a20; color: #9a9da7; font-size: 12px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #555; }
+  .online .dot { background: #4cd964; }
+  .stage { display: grid; place-items: center; height: 190px; margin-bottom: 14px; border-radius: 22px;
+           background: radial-gradient(circle at 50% 55%, #16181e 0, #0f1014 70%); }
+  .orb { width: 118px; height: 118px; border-radius: 50%; background: var(--c); opacity: var(--level);
+         box-shadow: 0 0 46px 6px var(--c), inset 0 -10px 24px rgba(0,0,0,.25); transition: background .3s, box-shadow .3s; }
+  .orb.rainbow { --c: #ff2a2a; animation: hue 4s linear infinite; }
+  .orb.breathe { animation: breathe 3s ease-in-out infinite; }
+  .orb.blink { animation: blink 1s steps(1) infinite; }
+  .orb.candle { --c: #ff6e0c; animation: candle 1.3s ease-in-out infinite; }
+  .orb.off { --c: #1d1f25; box-shadow: inset 0 0 0 2px #2a2d35; }
+  @keyframes hue { to { filter: hue-rotate(360deg); } }
+  @keyframes breathe { 0%, 100% { transform: scale(.94); filter: brightness(.25); } 50% { transform: scale(1); filter: brightness(1); } }
+  @keyframes blink { 50% { filter: brightness(.08); box-shadow: none; } }
+  @keyframes candle { 0% { filter: brightness(1); } 23% { filter: brightness(.68); } 41% { filter: brightness(.94); }
+                      63% { filter: brightness(.58); } 80% { filter: brightness(.88); } 100% { filter: brightness(1); } }
+  section { background: #14161b; border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+  h2 { margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: .8px; text-transform: uppercase; color: #8b8e98; }
+  .effects { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  button.effect { padding: 12px 6px; border: 1px solid #242730; border-radius: 12px; background: #1a1c22;
+                  color: #d8dae0; font: inherit; cursor: pointer; }
+  button.effect.active { border-color: var(--accent, #ff4000); background: #22252d; color: #fff;
+                         box-shadow: 0 0 0 1px var(--accent, #ff4000) inset; }
+  .palette { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
+  .swatch.active { border-color: #fff; }
+  input[type=color] { width: 36px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .hint { margin-top: 8px; color: #7d808a; font-size: 12px; min-height: 16px; }
+  .row { display: flex; align-items: center; gap: 12px; }
+  input[type=range] { flex: 1; accent-color: var(--accent, #ff4000); }
+  .value { width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+  footer { margin-top: 16px; color: #6f727c; font-size: 12px; text-align: center; }
+  .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 8px 14px; border-radius: 10px;
+           background: #3a1d1d; color: #ffb4b4; font-size: 13px; display: none; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>StickS3 LED</h1>
+      <div class="sub" id="board">Loading...</div>
+    </div>
+    <span class="pill" id="hub"><span class="dot"></span><span id="hub-text">EspHub</span></span>
+  </header>
+
+  <div class="stage"><div class="orb" id="orb"></div></div>
+
+  <section>
+    <h2>Effect</h2>
+    <div class="effects" id="effects"></div>
+  </section>
+
+  <section>
+    <h2>Color</h2>
+    <div class="palette" id="palette">
+      <input type="color" id="custom" title="Custom color">
+    </div>
+    <div class="hint" id="color-hint"></div>
+  </section>
+
+  <section>
+    <h2>Brightness</h2>
+    <div class="row">
+      <input type="range" id="brightness" min="0" max="100" step="1">
+      <span class="value" id="brightness-value"></span>
+    </div>
+  </section>
+
+  <footer id="footer">The StickS3 screen is the light. KEY1: click for the next effect, hold for the next color. KEY2: next brightness step.</footer>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+let state = null;
+let dragging = false;
+
+function showError(text) {
+  const t = $("toast");
+  t.textContent = text;
+  t.style.display = "block";
+  clearTimeout(showError.timer);
+  showError.timer = setTimeout(() => (t.style.display = "none"), 3000);
+}
+
+function effectInfo(id) {
+  return state.effects.find((e) => e.id === id) || { id, label: id, color: false };
+}
+
+function render(next) {
+  const first = !state;
+  state = next;
+  $("board").textContent = state.ip ? `${state.board} · ${state.ip}` : `${state.board} · offline`;
+  $("hub").classList.toggle("online", state.hub);
+  $("hub-text").textContent = state.hub ? "EspHub online" : "EspHub offline";
+
+  if (first) {
+    for (const e of state.effects) {
+      const b = document.createElement("button");
+      b.className = "effect";
+      b.dataset.id = e.id;
+      b.textContent = e.label;
+      b.onclick = () => send({ effect: e.id });
+      $("effects").appendChild(b);
+    }
+    for (const c of state.palette) {
+      const s = document.createElement("button");
+      s.className = "swatch";
+      s.dataset.color = c;
+      s.style.background = c;
+      s.title = c;
+      s.onclick = () => pickColor(c);
+      $("palette").insertBefore(s, $("custom"));
+    }
+  }
+  for (const b of $("effects").children) b.classList.toggle("active", b.dataset.id === state.effect);
+  for (const s of $("palette").querySelectorAll(".swatch")) s.classList.toggle("active", s.dataset.color === state.color);
+  $("custom").value = state.color;
+
+  const info = effectInfo(state.effect);
+  $("color-hint").textContent = info.color ? "" : `${info.label} uses its own colors. Picking a color switches to Solid.`;
+  if (!dragging) $("brightness").value = state.brightness;
+  $("brightness-value").textContent = `${state.brightness}%`;
+
+  const orb = $("orb");
+  orb.className = `orb ${state.brightness === 0 ? "off" : state.effect}`;
+  orb.style.setProperty("--c", state.color);
+  if (state.effect === "rainbow" || state.effect === "candle" || state.effect === "off" || state.brightness === 0) {
+    orb.style.removeProperty("--c");
+  }
+  orb.style.setProperty("--level", (0.35 + 0.65 * state.brightness / 100).toFixed(2));
+  document.documentElement.style.setProperty("--accent", info.color ? state.color : "#ff6e0c");
+}
+
+async function send(patch) {
+  try {
+    const r = await fetch("api/state", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    });
+    const body = await r.json();
+    if (!r.ok) return showError(body.error || `HTTP ${r.status}`);
+    render(body);
+  } catch (e) {
+    showError("The StickS3 did not answer");
+  }
+}
+
+function pickColor(color) {
+  const patch = { color };
+  if (!effectInfo(state.effect).color) patch.effect = "solid";
+  send(patch);
+}
+
+async function load() {
+  try {
+    const r = await fetch("api/state", { cache: "no-store" });
+    if (r.ok) render(await r.json());
+  } catch (e) {
+    /* Try again on the next poll */
+  }
+}
+
+$("custom").addEventListener("change", (e) => pickColor(e.target.value));
+$("brightness").addEventListener("input", (e) => {
+  dragging = true;
+  $("brightness-value").textContent = `${e.target.value}%`;
+});
+$("brightness").addEventListener("change", (e) => {
+  dragging = false;
+  send({ brightness: Number(e.target.value) });
+});
+
+load();
+setInterval(() => { if (!document.hidden && !dragging) load(); }, 2000);
+</script>
+</body>
+</html>
