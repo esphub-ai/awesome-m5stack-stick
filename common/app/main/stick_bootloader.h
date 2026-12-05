@@ -7,6 +7,11 @@
 #include "freertos/task.h"
 #include "eh_agent.h"
 
+#if defined(BOARD_ID) && BOARD_ID == 24
+/* Cardputer-Adv shares the awesome-m5stack-cardputer Esc-key recovery (TCA8418 keyboard). */
+#include "cardputer_bootloader.h"
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -18,11 +23,15 @@ esp_err_t eh_nvs_init(void);
  *   active-low with internal pull-up) while powering on or clicking reset.
  * - M5Stack StickC-Plus / Plus2 (BOARD_ID == 4 / 5): hold BtnB (side button, GPIO 39,
  *   active-low with external pull-up).
+ * - M5Stack Cardputer-Adv (BOARD_ID == 24, for projects that also target it): hold the
+ *   top-left Esc key; see cardputer_bootloader.h (copied from awesome-m5stack-cardputer).
  * If held for ~50 ms, reboots immediately into EspHub Bootloader mode.
  */
 static inline void stick_check_bootloader_button(void)
 {
-#if defined(BOARD_ID) && (BOARD_ID == 4 || BOARD_ID == 5 || BOARD_ID == 26)
+#if defined(BOARD_ID) && BOARD_ID == 24
+    cardputer_check_bootloader_button();
+#elif defined(BOARD_ID) && (BOARD_ID == 4 || BOARD_ID == 5 || BOARD_ID == 26)
 #if BOARD_ID == 26
     const gpio_num_t btn_gpio = GPIO_NUM_12;
     const gpio_pullup_t pullup = GPIO_PULLUP_ENABLE;

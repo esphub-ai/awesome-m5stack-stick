@@ -11,6 +11,7 @@ export const supportedBoards = new Set([
   "m5stack/stickc-plus2",
   "m5stack/sticks3",
   "seeed-studio/xiao-esp32-s3",
+  "m5stack/cardputer-adv",
 ]);
 
 export const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
