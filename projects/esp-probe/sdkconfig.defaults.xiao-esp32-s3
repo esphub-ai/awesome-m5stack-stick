@@ -1,6 +1,0 @@
-# Seeed Studio XIAO ESP32-S3: headless, user LED on GPIO21, control pins on D0-D10.
-CONFIG_ESP_PROBE_BOARD_XIAO_ESP32S3=y
-# 8 MB octal PSRAM: Wi-Fi/lwIP and the esphub.sh tunnel's TLS buffers live there.
-CONFIG_SPIRAM_SPEED_80M=y
-CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
-CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
