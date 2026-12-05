@@ -132,9 +132,15 @@ void esp_probe_main(void)
 
     xTaskCreatePinnedToCore(probe_mqtt_task, "probe_mqtt", 10240, NULL, 5, NULL, 1);
 
+    const probe_board_info_t *board = probe_hal_board();
+    ESP_LOGI(TAG, "ESP Probe running on %s", board->name);
+
     probe_ui_page_t page = PROBE_UI_PAGE_STATUS;
     bool prev_k1 = false;
     bool prev_k2 = false;
+    bool online = false;
+    bool busy = false;
+    bool failed = false;
     uint64_t last_draw = 0;
 
     for (;;) {
@@ -157,10 +163,16 @@ void esp_probe_main(void)
             last_draw = now;
             probe_status_t st;
             probe_engine_get_status(&st);
-            probe_ui_page_t active_page = st.progress.active ? PROBE_UI_PAGE_FLASH : page;
-            probe_ui_render(probe_hal_canvas(), &st, active_page);
-            probe_hal_present();
+            online = st.net.wifi_connected && st.net.hub_connected;
+            busy = st.progress.active;
+            failed = st.state == PROBE_STATE_ERROR;
+            if (board->has_display) {
+                probe_ui_page_t active_page = st.progress.active ? PROBE_UI_PAGE_FLASH : page;
+                probe_ui_render(probe_hal_canvas(), &st, active_page);
+                probe_hal_present();
+            }
         }
+        probe_hal_indicate(online, busy, failed);
         vTaskDelay(pdMS_TO_TICKS(40));
     }
 }

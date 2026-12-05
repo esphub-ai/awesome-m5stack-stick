@@ -52,6 +52,12 @@ BOARDS = {
         "psram": "octal",
         "m5_board_id": 26,
     },
+    "seeed-studio/xiao-esp32-s3": {
+        "soc": "esp32s3",
+        "flash_mb": 8,
+        "flash_bus": "quad",
+        "psram": "octal",
+    },
 }
 
 ESP_IMAGE_HEADER_MAGIC = 0xE9
@@ -206,6 +212,9 @@ def build_project(
         project_defaults = project_dir / "sdkconfig.defaults"
         if project_defaults.is_file():
             defaults.write("\n" + project_defaults.read_text(encoding="utf-8") + "\n")
+        board_defaults = project_dir / f"sdkconfig.defaults.{board_id.split('/', 1)[-1]}"
+        if board_defaults.is_file():
+            defaults.write("\n" + board_defaults.read_text(encoding="utf-8") + "\n")
         if board["flash_bus"] == "octal":
             defaults.write("CONFIG_ESPTOOLPY_OCT_FLASH=y\n")
         defaults.write(f'CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="{partitions}"\n')

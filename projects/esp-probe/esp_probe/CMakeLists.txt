@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
-# StickS3 ESP Probe — 1-to-1 GPIO/UART ESP32 flasher, EspHub serial console bridge,
-# LCD monitor, MQTT/CLI API, and embedded Web Console over LAN + EspHub Tunnel.
+# ESP Probe — 1-to-1 GPIO/UART ESP32 flasher, EspHub serial console bridge, MQTT/CLI API,
+# embedded Web Console over LAN + EspHub Tunnel, and (StickS3) LCD monitor.
+# Board layer is selected by Kconfig ESP_PROBE_BOARD (see sdkconfig.defaults.<board>).
 
 set(probe_srcs
     "probe_app.c"
@@ -10,6 +11,11 @@ set(probe_srcs
     "probe_ui.c"
     "probe_web.c"
 )
+if(CONFIG_ESP_PROBE_BOARD_XIAO_ESP32S3)
+    list(APPEND probe_srcs "probe_board_xiao_esp32s3.c")
+else()
+    list(APPEND probe_srcs "probe_board_sticks3.c")
+endif()
 set(probe_includes ".")
 set(esf_srcs)
 set(esf_priv_includes)
