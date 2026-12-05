@@ -1,6 +1,0 @@
-# M5Stack StickS3: ST7789 LCD, M5PM1 PMIC (battery + EXT_5V), KEY1/KEY2, Hat2 + Grove pins.
-CONFIG_ESP_PROBE_BOARD_STICKS3=y
-# 8 MB octal PSRAM: Wi-Fi/lwIP and the esphub.sh tunnel's TLS buffers live there.
-CONFIG_SPIRAM_SPEED_80M=y
-CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
-CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
