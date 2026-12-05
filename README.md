@@ -2,6 +2,15 @@
 
 EspHub projects and firmware examples for the **M5Stack Stick** series (`m5stack/stickc-plus2`, `m5stack/sticks3`). `esp-probe` also builds for the Seeed Studio XIAO ESP32-S3 (`seeed-studio/xiao-esp32-s3`).
 
+## On EspHub
+
+[EspHub](https://esphub.ai) gives coding agents such as Claude Code, Codex, and Cursor MCP tools to build, wirelessly OTA-flash, roll back, and remotely access ESP32 boards. The projects in this repository are published to the EspHub catalog and can be installed over the air.
+
+- **Board pages:** [M5Stack StickC-Plus2](https://esphub.ai/boards/m5stack/stickc-plus2) · [M5Stack StickS3](https://esphub.ai/boards/m5stack/sticks3) · [Seeed Studio XIAO ESP32-S3](https://esphub.ai/boards/seeed-studio/xiao-esp32-s3) · [M5Stack StickC-Plus](https://esphub.ai/boards/m5stack/stickc-plus)
+- **Project pages:** [ESP Probe](https://esphub.ai/projects/esp-probe) · [BLE Page Turner](https://esphub.ai/projects/ble-page-turner) · [Candy Bricks](https://esphub.ai/projects/candy-bricks) · [Crank Chop](https://esphub.ai/projects/crank-chop) · [Hourglass Liquid](https://esphub.ai/projects/hourglass-liquid) · [k85OS](https://esphub.ai/projects/k85os) · [Nostalgic Fruit Machine](https://esphub.ai/projects/nostalgic-fruit-machine) · [StickS3 LED Web](https://esphub.ai/projects/sticks3-led-web) · [Xiaozhi AI Voice Assistant](https://esphub.ai/projects/xiaozhi-ai-voice-assistant)
+- **Compare:** [ESP32-S3 boards with display](https://esphub.ai/boards/best/esp32-s3-display) · [ESP32 boards for voice & AI assistants](https://esphub.ai/boards/best/esp32-voice-ai) · [Battery-powered ESP32 boards](https://esphub.ai/boards/best/esp32-battery)
+- **Browse:** [All M5Stack boards](https://esphub.ai/boards/m5stack) · [All Seeed Studio boards](https://esphub.ai/boards/seeed-studio) · [All ESP32 boards](https://esphub.ai/boards) · [All projects](https://esphub.ai/projects)
+
 ## Supported Boards
 
 | Board ID | Model | SoC | Flash / PSRAM | `m5_board_id` |
