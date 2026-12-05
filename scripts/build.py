@@ -58,6 +58,12 @@ BOARDS = {
         "flash_bus": "quad",
         "psram": "octal",
     },
+    "m5stack/cardputer-adv": {
+        "soc": "esp32s3",
+        "flash_mb": 8,
+        "flash_bus": "quad",
+        "m5_board_id": 24,
+    },
 }
 
 ESP_IMAGE_HEADER_MAGIC = 0xE9

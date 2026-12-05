@@ -1,6 +1,6 @@
 # awesome-m5stack-stick
 
-EspHub projects and firmware examples for the **M5Stack Stick** series (`m5stack/stickc-plus2`, `m5stack/sticks3`). `esp-probe` also builds for the Seeed Studio XIAO ESP32-S3 (`seeed-studio/xiao-esp32-s3`).
+EspHub projects and firmware examples for the **M5Stack Stick** series (`m5stack/stickc-plus2`, `m5stack/sticks3`). `esp-probe` also builds for the M5Stack Cardputer-Adv (`m5stack/cardputer-adv`) and the Seeed Studio XIAO ESP32-S3 (`seeed-studio/xiao-esp32-s3`).
 
 ## Supported Boards
 
@@ -9,6 +9,7 @@ EspHub projects and firmware examples for the **M5Stack Stick** series (`m5stack
 | `m5stack/stickc-plus` | M5Stack StickC-Plus | `esp32` | 4 MB (Quad) | `4` |
 | `m5stack/stickc-plus2` | M5Stack StickC-Plus2 | `esp32` | 8 MB (Quad) | `5` |
 | `m5stack/sticks3` | M5Stack StickS3 | `esp32s3` | 8 MB (Quad) / 8 MB PSRAM (Octal) | `26` |
+| `m5stack/cardputer-adv` | M5Stack Cardputer-Adv | `esp32s3` | 8 MB (Quad, DIO mode) / no PSRAM | `24` |
 | `seeed-studio/xiao-esp32-s3` | Seeed Studio XIAO ESP32-S3 | `esp32s3` | 8 MB (Quad) / 8 MB PSRAM (Octal) | — |
 
 A project can add `projects/<slug>/sdkconfig.defaults.<board>` (for example `sdkconfig.defaults.xiao-esp32-s3`); `scripts/build.py` appends it after the project's `sdkconfig.defaults` when building for that board.
@@ -20,7 +21,7 @@ A project can add `projects/<slug>/sdkconfig.defaults.<board>` (for example `sdk
 | `ble-page-turner` | BLE Page Turner | `m5stack/sticks3` | `6f16df23-91b5-4a38-863f-3a31c79052af` |
 | `candy-bricks` | Candy Bricks | `m5stack/sticks3` | `7c3f5f3d-543e-413b-add3-825bc2e973c7` |
 | `crank-chop` | Crank Chop | `m5stack/sticks3` | `ef495be4-e728-426b-b0af-971eca5f279b` |
-| `esp-probe` | ESP Probe | `m5stack/sticks3`, `seeed-studio/xiao-esp32-s3` | `847fb112-f69c-477e-be74-241b775988c9` |
+| `esp-probe` | ESP Probe | `m5stack/sticks3`, `m5stack/cardputer-adv`, `seeed-studio/xiao-esp32-s3` | `847fb112-f69c-477e-be74-241b775988c9` |
 | `hourglass-liquid` | Hourglass Liquid | `m5stack/sticks3` | `c1a8ddb6-2858-4b4c-99de-1e7532ec7e9c` |
 | `k85os` | k85OS | `m5stack/sticks3` | `2f3fce8f-41d8-445d-9d16-6ecdb3bceb74` |
 | `nostalgic-fruit-machine` | Nostalgic Fruit Machine | `m5stack/sticks3` | `84d4c5fa-e25a-4825-8365-f42adc5c4772` |
@@ -42,6 +43,7 @@ At the very start of `app_main()` (before Wi-Fi, BLE, or UI initialization), the
 |---|---|
 | `m5stack/stickc-plus` | Hold BtnB (side button, GPIO 39) while powering on. |
 | `m5stack/stickc-plus2` | Hold BtnB (side button, GPIO 39) while powering on. |
+| `m5stack/cardputer-adv` | Hold the top-left Esc key while powering on or pressing RST (`common/app/main/cardputer_bootloader.h`, copied from `awesome-m5stack-cardputer`). |
 | `seeed-studio/xiao-esp32-s3` | None. `BOOT` is the strapping pin GPIO 0 and starts ROM download mode; use EspHub `bootloader_enter` while the device is online. |
 
 ### EspHub Bootloader vs. ROM Boot Mode (Download Mode)
