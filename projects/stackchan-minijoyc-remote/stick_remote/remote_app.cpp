@@ -22,10 +22,10 @@ namespace {
 static const char *TAG = "SC_REMOTE";
 
 // Portrait 135x240, HAT (Mini JoyC) end up. No PSRAM on the StickC Plus, so
-// the HUD is rendered in 48-row bands and streamed to the panel with DMA.
+// the HUD is rendered in 24-row bands (2 x 6.3 KB) and streamed with DMA.
 constexpr int W = 135;
 constexpr int H = 240;
-constexpr int BAND_H = 48;
+constexpr int BAND_H = 24;
 
 M5GFX g_display;
 M5Canvas g_band[2] = {M5Canvas(&g_display), M5Canvas(&g_display)};

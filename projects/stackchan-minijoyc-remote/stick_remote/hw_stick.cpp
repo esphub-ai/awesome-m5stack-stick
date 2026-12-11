@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <cstdio>
 #include "driver/gpio.h"
 #include "driver/ledc.h"
 #include "esp_log.h"
@@ -71,6 +72,22 @@ bool joy_write_led(uint32_t rgb) {
     return lgfx::i2c::transactionWrite(JOY_I2C_PORT, JOY_ADDR, buf, sizeof(buf), JOY_FREQ).has_value();
 }
 
+void i2c_scan(int sda, int scl) {
+    lgfx::i2c::release(JOY_I2C_PORT);
+    if (!lgfx::i2c::init(JOY_I2C_PORT, sda, scl).has_value()) {
+        ESP_LOGW(TAG, "I2C scan SDA=G%d SCL=G%d: init failed", sda, scl);
+        return;
+    }
+    char found[96] = "";
+    size_t n = 0;
+    for (int addr = 0x08; addr <= 0x77; ++addr) {
+        bool ack = lgfx::i2c::beginTransaction(JOY_I2C_PORT, addr, JOY_FREQ).has_value() &&
+                   lgfx::i2c::endTransaction(JOY_I2C_PORT).has_value();
+        if (ack && n + 6 < sizeof(found)) n += snprintf(found + n, sizeof(found) - n, " 0x%02X", addr);
+    }
+    ESP_LOGW(TAG, "I2C scan SDA=G%d SCL=G%d:%s", sda, scl, n ? found : " none");
+}
+
 void joy_task(void *arg) {
     (void)arg;
     if (!lgfx::i2c::init(JOY_I2C_PORT, JOY_SDA_GPIO, JOY_SCL_GPIO).has_value()) {
@@ -99,6 +116,11 @@ void joy_task(void *arg) {
                     warned = true;
                     ESP_LOGW(TAG, "Mini JoyC not responding at 0x%02X (SDA=G%d SCL=G%d)",
                              JOY_ADDR, JOY_SDA_GPIO, JOY_SCL_GPIO);
+                    i2c_scan(JOY_SDA_GPIO, JOY_SCL_GPIO);
+                    i2c_scan(JOY_SCL_GPIO, JOY_SDA_GPIO);
+                    i2c_scan(32, 33);  // Grove port
+                    lgfx::i2c::release(JOY_I2C_PORT);
+                    lgfx::i2c::init(JOY_I2C_PORT, JOY_SDA_GPIO, JOY_SCL_GPIO);
                 }
                 vTaskDelay(pdMS_TO_TICKS(500));
                 continue;
@@ -173,7 +195,24 @@ void StickHW::init() {
     // AXP192 is already initialised on I2C_NUM_1 by M5GFX (backlight).
     auto status = lgfx::i2c::readRegister8(AXP_I2C_PORT, AXP_ADDR, 0x00, AXP_FREQ);
     axp_ok_ = status.has_value();
-    ESP_LOGI(TAG, "AXP192 %s", axp_ok_ ? "ready" : "not responding");
+    if (axp_ok_) {
+        auto r10 = lgfx::i2c::readRegister8(AXP_I2C_PORT, AXP_ADDR, 0x10, AXP_FREQ);
+        auto r12 = lgfx::i2c::readRegister8(AXP_I2C_PORT, AXP_ADDR, 0x12, AXP_FREQ);
+        ESP_LOGI(TAG, "AXP192 ready: REG00=0x%02X REG10=0x%02X REG12=0x%02X", status.value(),
+                 r10.has_value() ? r10.value() : 0xFF, r12.has_value() ? r12.value() : 0xFF);
+    } else {
+        ESP_LOGW(TAG, "AXP192 not responding");
+    }
+    {  // DIAG: same scan method on the internal bus (expect 0x34 AXP192, 0x51 RTC, 0x68 IMU)
+        char found[96] = "";
+        size_t n = 0;
+        for (int addr = 0x08; addr <= 0x77; ++addr) {
+            bool ack = lgfx::i2c::beginTransaction(AXP_I2C_PORT, addr, 100000).has_value() &&
+                       lgfx::i2c::endTransaction(AXP_I2C_PORT).has_value();
+            if (ack && n + 6 < sizeof(found)) n += snprintf(found + n, sizeof(found) - n, " 0x%02X", addr);
+        }
+        ESP_LOGW(TAG, "DIAG internal I2C scan:%s", n ? found : " none");
+    }
 
     ledc_timer_config_t tcfg = {};
     tcfg.speed_mode = LEDC_LOW_SPEED_MODE;
