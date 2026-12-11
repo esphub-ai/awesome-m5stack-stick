@@ -26,6 +26,12 @@ static constexpr int AXP_I2C_PORT = 1;
 static constexpr uint8_t AXP_ADDR = 0x34;
 static constexpr uint32_t AXP_FREQ = 400000;
 
+// MPU6886 IMU on the internal bus (StickC Plus 1.1; some units have none).
+static constexpr uint8_t IMU_ADDR = 0x68;
+static constexpr uint8_t IMU_WHOAMI_MPU6886 = 0x19;
+static constexpr float IMU_ACCEL_LSB_PER_G = 8192.0f;   // +-4 g
+static constexpr float IMU_GYRO_LSB_PER_DPS = 32.8f;    // +-1000 dps
+
 // Mini JoyC HAT: SDA = G0, SCL = G26. Must not share I2C_NUM_1 with the AXP192.
 static constexpr int JOY_I2C_PORT = 0;
 static constexpr int JOY_SDA_GPIO = 0;
@@ -260,6 +266,41 @@ void StickHW::init() {
         }
     }
 
+    {  // Built-in IMU: tilt control when no Mini JoyC answers
+        auto who = lgfx::i2c::readRegister8(AXP_I2C_PORT, IMU_ADDR, 0x75, AXP_FREQ);
+        uint8_t id = who.has_value() ? who.value() : 0;
+        if (id == IMU_WHOAMI_MPU6886) {
+            lgfx::i2c::writeRegister8(AXP_I2C_PORT, IMU_ADDR, 0x6B, 0x80, 0, AXP_FREQ);  // reset
+            vTaskDelay(pdMS_TO_TICKS(10));
+            static constexpr uint8_t init_cmd[][2] = {
+                {0x6B, 0x01},  // PWR_MGMT_1: auto clock
+                {0x1C, 0x08},  // ACCEL_CONFIG: +-4 g
+                {0x1B, 0x10},  // GYRO_CONFIG: +-1000 dps
+                {0x1A, 0x01},  // CONFIG: gyro DLPF
+                {0x19, 0x03},  // SMPLRT_DIV
+                {0x37, 0xC0},  // INT_PIN_CFG: active low, open drain
+                {0x38, 0x00},  // INT_ENABLE: off
+                {0x1D, 0x03},  // ACCEL_CONFIG2: accel DLPF ~45 Hz
+                {0x6A, 0x00},  // USER_CTRL
+                {0x23, 0x00},  // FIFO_EN: off
+            };
+            bool ok = true;
+            for (const auto &c : init_cmd) {
+                bool written = false;
+                for (int tries = 0; tries < 16 && !written; ++tries) {
+                    lgfx::i2c::writeRegister8(AXP_I2C_PORT, IMU_ADDR, c[0], c[1], 0, AXP_FREQ);
+                    auto v = lgfx::i2c::readRegister8(AXP_I2C_PORT, IMU_ADDR, c[0], AXP_FREQ);
+                    written = v.has_value() && v.value() == c[1];
+                }
+                ok = ok && written;
+            }
+            imu_ok_ = ok;
+            ESP_LOGI(TAG, "MPU6886 %s", ok ? "ready (tilt control available)" : "init failed");
+        } else {
+            ESP_LOGI(TAG, "no MPU6886 at 0x%02X (WHO_AM_I=0x%02X): tilt control unavailable", IMU_ADDR, id);
+        }
+    }
+
     ledc_timer_config_t tcfg = {};
     tcfg.speed_mode = LEDC_LOW_SPEED_MODE;
     tcfg.duty_resolution = LEDC_TIMER_10_BIT;
@@ -294,6 +335,20 @@ bool StickHW::debounce(Key &k, bool raw) {
 
 void StickHW::poll(StickInput &out, uint32_t dt_ms) {
     uint32_t t = now_ms();
+
+    if (imu_ok_) {
+        uint8_t b[14];
+        if (lgfx::i2c::readRegister(AXP_I2C_PORT, IMU_ADDR, 0x3B, b, sizeof(b), AXP_FREQ).has_value()) {
+            auto s16 = [&b](int i) { return (int16_t)((b[i] << 8) | b[i + 1]); };
+            out.imu_ok = true;
+            out.ax = s16(0) / IMU_ACCEL_LSB_PER_G;
+            out.ay = s16(2) / IMU_ACCEL_LSB_PER_G;
+            out.az = s16(4) / IMU_ACCEL_LSB_PER_G;
+            out.gx = s16(8) / IMU_GYRO_LSB_PER_DPS;
+            out.gy = s16(10) / IMU_GYRO_LSB_PER_DPS;
+            out.gz = s16(12) / IMU_GYRO_LSB_PER_DPS;
+        }
+    }
 
     out.joy_connected = s_joy_ok.load();
     out.joy_fw = s_joy_fw.load();

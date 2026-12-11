@@ -20,6 +20,12 @@ struct StickInput {
     bool btn_b = false;      // Side key (GPIO39)
     bool pwr_click = false;  // AXP192 power key short-press event (one frame)
 
+    // Built-in MPU6886 (StickC Plus 1.1). Screen frame: +X right, +Y towards the HAT end,
+    // +Z out of the screen. Accelerometer reads +1 g on the axis pointing up.
+    bool imu_ok = false;
+    float ax = 0.0f, ay = 0.0f, az = 0.0f;  // g
+    float gx = 0.0f, gy = 0.0f, gz = 0.0f;  // deg/s
+
     uint16_t bat_mv = 0;     // AXP192 battery voltage, 0 if unknown
     bool usb_power = false;
     bool charging = false;
@@ -67,6 +73,7 @@ private:
     bool usb_power_ = false;
     bool charging_ = false;
     bool axp_ok_ = false;
+    bool imu_ok_ = false;
 
     // Buzzer sequencer (passive buzzer on GPIO2)
     bool muted_ = false;

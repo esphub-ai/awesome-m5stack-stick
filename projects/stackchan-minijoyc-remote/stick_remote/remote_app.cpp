@@ -36,6 +36,81 @@ bool g_manual_mode = false;
 uint8_t g_local_expr = grok_ble::EXPR_IDLE;
 StickInput g_last_in;
 volatile bool g_req_mute_toggle = false;
+volatile bool g_tilt_active = false;
+
+// ---------------------------------------------------------------------------
+// Tilt control: used when no Mini JoyC answers but the built-in MPU6886 works.
+// Point the HAT end where StackChan should look: raise / lower the tip to look
+// up / down, roll the wrist right / left to look right / left. The pose held
+// when tilt mode starts (and at every Power-key click) is the neutral pose.
+// A quick flick of the tip (pitch rate above NOD_FLICK_DPS) nods.
+// ---------------------------------------------------------------------------
+constexpr float kRad2Deg = 57.2957795f;
+constexpr float TILT_DEAD_DEG = 4.0f;
+constexpr float TILT_ROLL_FULL_DEG = 30.0f;
+constexpr float TILT_ELEV_FULL_DEG = 25.0f;
+constexpr float TILT_HOLD_DPS = 150.0f;  // faster motion (flicks, shakes) does not steer
+constexpr float NOD_FLICK_DPS = 320.0f;
+
+struct TiltCtl {
+    bool active = false;
+    bool have_ref = false;
+    float settle_s = 0.0f;
+    float ref_elev = 0.0f;
+    float ref_roll = 0.0f;
+    float x = 0.0f;  // filtered output, same convention as StickInput::x / y
+    float y = 0.0f;
+    float nod_cool_s = 0.0f;
+};
+
+float tilt_axis(float deg, float full_deg) {
+    float m = fabsf(deg);
+    if (m <= TILT_DEAD_DEG) return 0.0f;
+    return std::copysign(std::min((m - TILT_DEAD_DEG) / (full_deg - TILT_DEAD_DEG), 1.0f), deg);
+}
+
+// Updates t.x / t.y from the IMU. Returns true when a nod flick was detected.
+bool update_tilt(TiltCtl &t, const StickInput &in, float dt, bool recenter) {
+    t.nod_cool_s = std::max(0.0f, t.nod_cool_s - dt);
+    bool nod = false;
+    if (t.have_ref && t.nod_cool_s <= 0.0f && fabsf(in.gx) > NOD_FLICK_DPS) {
+        nod = true;
+        t.nod_cool_s = 1.0f;
+    }
+
+    float n = sqrtf(in.ax * in.ax + in.ay * in.ay + in.az * in.az);
+    bool steady = n > 0.6f && n < 1.5f && fabsf(in.gx) < TILT_HOLD_DPS && fabsf(in.gy) < TILT_HOLD_DPS &&
+                  fabsf(in.gz) < TILT_HOLD_DPS;
+    if (!steady) return nod;  // hold the last output through flicks and shakes
+
+    float roll = asinf(std::clamp(-in.ax / n, -1.0f, 1.0f)) * kRad2Deg;  // + = rolled right
+    float elev = atan2f(in.ay, in.az) * kRad2Deg;                        // + = HAT end raised
+    if (recenter) {
+        t.have_ref = false;
+        t.settle_s = 1.0f;  // capture right away
+    }
+    if (!t.have_ref) {
+        t.settle_s += dt;
+        if (t.settle_s < 0.4f) return nod;
+        t.ref_elev = elev;
+        t.ref_roll = roll;
+        t.have_ref = true;
+        t.x = t.y = 0.0f;
+    }
+    float de = elev - t.ref_elev;
+    if (de > 180.0f) de -= 360.0f;
+    if (de < -180.0f) de += 360.0f;
+    float tx = tilt_axis(roll - t.ref_roll, TILT_ROLL_FULL_DEG);
+    float ty = tilt_axis(de, TILT_ELEV_FULL_DEG);
+    // Rolled far onto its side, gravity leaves the Y-Z plane and the elevation angle is
+    // meaningless; fade it out (full right needs only TILT_ROLL_FULL_DEG of roll).
+    float yz = sqrtf(in.ay * in.ay + in.az * in.az) / n;
+    ty *= std::clamp((yz - 0.35f) / 0.35f, 0.0f, 1.0f);
+    float k = 1.0f - expf(-dt / 0.08f);
+    t.x += (tx - t.x) * k;
+    t.y += (ty - t.y) * k;
+    return nod;
+}
 
 constexpr uint16_t rgb(uint8_t r, uint8_t g, uint8_t b) {
     return (uint16_t)(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
@@ -78,10 +153,11 @@ int cmd_remote(int argc, char **argv, eh_out_t *out) {
     const StickInput in = g_last_in;
     eh_outf(out,
             "ble=%s rssi=%d expr=%s manual=%d joyc=%d fw=%u raw=(%d,%d) click=%d a=%d b=%d "
-            "bat=%umV usb=%d heap=%u min=%u largest=%u\n",
+            "imu=%d tilt=%d bat=%umV usb=%d heap=%u min=%u largest=%u\n",
             ble_state_name(g_ble.state()), (int)g_ble.last_rssi(), grok_ble::expression_name(g_local_expr),
             g_manual_mode ? 1 : 0, in.joy_connected ? 1 : 0, in.joy_fw, in.raw_x, in.raw_y,
-            in.btn_stick ? 1 : 0, in.btn_a ? 1 : 0, in.btn_b ? 1 : 0, in.bat_mv, in.usb_power ? 1 : 0,
+            in.btn_stick ? 1 : 0, in.btn_a ? 1 : 0, in.btn_b ? 1 : 0, in.imu_ok ? 1 : 0, g_tilt_active ? 1 : 0,
+            in.bat_mv, in.usb_power ? 1 : 0,
             (unsigned)esp_get_free_heap_size(), (unsigned)esp_get_minimum_free_heap_size(),
             (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
     return 0;
@@ -109,6 +185,7 @@ struct Frame {
     bool wink_l = false;
     bool wink_r = false;
     bool wifi = false;
+    bool tilt = false;
     float t = 0.0f;
     const char *toast = nullptr;
     float toast_k = 0.0f;
@@ -254,14 +331,15 @@ void draw_stick(Band &b, const Frame &f, uint16_t accent) {
     c.setFont(&fonts::Font0);
     c.setTextSize(1);
     c.setTextDatum(textdatum_t::middle_center);
-    if (!f.in.joy_connected) {
+    if (!f.in.joy_connected && !f.tilt) {
         c.setTextColor(C_ERR);
         c.drawString("JOYC", SX, b.y(SY - 5));
         c.drawString((f.in.joy_bus & 2) ? "SCL LOW" : (f.in.joy_bus & 1) ? "SDA LOW" : "NO ACK", SX, b.y(SY + 6));
     } else {
         int px = SX + (int)lroundf(f.in.x * 17.0f);
         int py = SY - (int)lroundf(f.in.y * 17.0f);
-        c.fillSmoothCircle(px, b.y(py), f.in.btn_stick ? 6 : 5, f.in.btn_stick ? (uint16_t)TFT_YELLOW : accent);
+        uint16_t dot = f.tilt ? C_LINK : (f.in.btn_stick ? (uint16_t)TFT_YELLOW : accent);
+        c.fillSmoothCircle(px, b.y(py), f.in.btn_stick ? 6 : 5, dot);
     }
 
     // Neck telemetry reported by StackChan
@@ -277,7 +355,7 @@ void draw_stick(Band &b, const Frame &f, uint16_t accent) {
     c.drawString(buf, 118, b.y(SY + 6));
 }
 
-void draw_hints(Band &b) {
+void draw_hints(Band &b, const Frame &f) {
     if (!b.hit(214, 240)) return;
     M5Canvas &c = b.c;
     c.setFont(&fonts::Font0);
@@ -285,7 +363,7 @@ void draw_hints(Band &b) {
     c.setTextDatum(textdatum_t::middle_center);
     c.setTextColor(C_LABEL);
     c.drawString("A next    B spin", W / 2, b.y(221));
-    c.drawString("Click nod  Pwr theme", W / 2, b.y(233));
+    c.drawString(f.tilt ? "Flick nod  Pwr center" : "Click nod  Pwr theme", W / 2, b.y(233));
 }
 
 void render(const Frame &f) {
@@ -302,7 +380,7 @@ void render(const Frame &f) {
         draw_face(b, f, expr, accent);
         draw_banner(b, f, expr, accent);
         draw_stick(b, f, accent);
-        draw_hints(b);
+        draw_hints(b, f);
         // The other band buffer may still be streaming; one DMA transfer at a time.
         g_display.waitDMA();
         g_display.pushImageDMA(0, i * BAND_H, W, BAND_H, (const lgfx::swap565_t *)c.getBuffer());
@@ -362,6 +440,8 @@ void remote_task(void *arg) {
     uint8_t pkt_seq = 0;
     uint8_t action_seq = 0;
     uint8_t pending_action = grok_ble::ACT_NONE;
+    TiltCtl tilt;
+    float last_status_s = 0.0f;
 
     while (true) {
         int64_t now_us = esp_timer_get_time();
@@ -374,6 +454,13 @@ void remote_task(void *arg) {
         if (g_req_mute_toggle) {
             g_req_mute_toggle = false;
             g_hw.set_muted(!g_hw.is_muted());
+        }
+        if (time_s - last_status_s >= 10.0f) {
+            last_status_s = time_s;
+            const StickInput &li = g_last_in;
+            ESP_LOGI(TAG, "status: ble=%s joyc=%d imu=%d tilt=%d a=(%.2f,%.2f,%.2f) out=(%.2f,%.2f)",
+                     ble_state_name(g_ble.state()), li.joy_connected ? 1 : 0, li.imu_ok ? 1 : 0,
+                     g_tilt_active ? 1 : 0, li.ax, li.ay, li.az, tilt.x, tilt.y);
         }
         if (!heap_logged && time_s > 15.0f) {
             heap_logged = true;
@@ -392,6 +479,33 @@ void remote_task(void *arg) {
             toast_s = 0.9f;
             immediate_tx = true;
         };
+
+        // No working Mini JoyC: steer with the built-in IMU instead (switches back automatically).
+        bool tilt_now = in.imu_ok && !in.joy_connected && time_s > 1.0f;
+        if (tilt_now != tilt.active) {
+            tilt = TiltCtl{};
+            tilt.active = tilt_now;
+            g_tilt_active = tilt_now;
+            if (tilt_now) {
+                toast = "TILT MODE";
+                toast_s = 1.5f;
+                ESP_LOGI(TAG, "tilt control on (no Mini JoyC)");
+            } else if (in.joy_connected) {
+                toast = "JOYSTICK";
+                toast_s = 1.5f;
+                g_hw.play_sfx(SFX_MODE);
+                ESP_LOGI(TAG, "Mini JoyC found: tilt control off");
+            }
+        }
+        if (tilt.active) {
+            if (update_tilt(tilt, in, dt, in.pwr_click)) {
+                fire(grok_ble::ACT_NOD, "NOD + MORPH");
+                g_hw.flash_led(60, 240, 130, 0.25f);
+                g_hw.play_sfx(SFX_NOD);
+            }
+            in.x = tilt.x;
+            in.y = tilt.y;
+        }
 
         // A + B together: hold 2.5 s for EspHub Bootloader; never triggers A/B actions.
         if (in.btn_a && in.btn_b) combo = true;
@@ -543,6 +657,7 @@ void remote_task(void *arg) {
         f.wink_l = a_wink;
         f.wink_r = b_wink;
         f.wifi = eh_connected();
+        f.tilt = tilt.active;
         f.t = time_s;
         f.toast = toast;
         f.toast_k = toast_s;
