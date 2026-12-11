@@ -80,12 +80,13 @@ void i2c_scan(int sda, int scl) {
     }
     char found[96] = "";
     size_t n = 0;
+    uint32_t t0 = now_ms();
     for (int addr = 0x08; addr <= 0x77; ++addr) {
         bool ack = lgfx::i2c::beginTransaction(JOY_I2C_PORT, addr, JOY_FREQ).has_value() &&
                    lgfx::i2c::endTransaction(JOY_I2C_PORT).has_value();
         if (ack && n + 6 < sizeof(found)) n += snprintf(found + n, sizeof(found) - n, " 0x%02X", addr);
     }
-    ESP_LOGW(TAG, "I2C scan SDA=G%d SCL=G%d:%s", sda, scl, n ? found : " none");
+    ESP_LOGW(TAG, "I2C scan SDA=G%d SCL=G%d (%u ms):%s", sda, scl, (unsigned)(now_ms() - t0), n ? found : " none");
 }
 
 void joy_task(void *arg) {
@@ -212,6 +213,40 @@ void StickHW::init() {
             if (ack && n + 6 < sizeof(found)) n += snprintf(found + n, sizeof(found) - n, " 0x%02X", addr);
         }
         ESP_LOGW(TAG, "DIAG internal I2C scan:%s", n ? found : " none");
+    }
+    {  // DIAG: HAT bus idle levels, before and after powering the PDM mic (AXP192 LDOio0; mic CLK = G0)
+        auto lines = [](const char *when) {
+            gpio_config_t c = {};
+            c.pin_bit_mask = (1ULL << JOY_SDA_GPIO) | (1ULL << JOY_SCL_GPIO);
+            c.mode = GPIO_MODE_INPUT;
+            c.pull_up_en = GPIO_PULLUP_ENABLE;
+            c.pull_down_en = GPIO_PULLDOWN_DISABLE;
+            c.intr_type = GPIO_INTR_DISABLE;
+            gpio_config(&c);
+            vTaskDelay(pdMS_TO_TICKS(5));
+            int up_sda = gpio_get_level((gpio_num_t)JOY_SDA_GPIO), up_scl = gpio_get_level((gpio_num_t)JOY_SCL_GPIO);
+            c.pull_up_en = GPIO_PULLUP_DISABLE;
+            c.pull_down_en = GPIO_PULLDOWN_ENABLE;
+            gpio_config(&c);
+            vTaskDelay(pdMS_TO_TICKS(5));
+            int dn_sda = gpio_get_level((gpio_num_t)JOY_SDA_GPIO), dn_scl = gpio_get_level((gpio_num_t)JOY_SCL_GPIO);
+            c.pull_up_en = GPIO_PULLUP_ENABLE;
+            c.pull_down_en = GPIO_PULLDOWN_DISABLE;
+            gpio_config(&c);
+            ESP_LOGW(TAG, "DIAG %s: pull-up G0=%d G26=%d | pull-down G0=%d G26=%d", when, up_sda, up_scl, dn_sda,
+                     dn_scl);
+        };
+        auto r90 = lgfx::i2c::readRegister8(AXP_I2C_PORT, AXP_ADDR, 0x90, AXP_FREQ);
+        auto r91 = lgfx::i2c::readRegister8(AXP_I2C_PORT, AXP_ADDR, 0x91, AXP_FREQ);
+        uint8_t v90 = r90.has_value() ? r90.value() : 0xFF, v91 = r91.has_value() ? r91.value() : 0xFF;
+        ESP_LOGW(TAG, "DIAG AXP192 REG90=0x%02X REG91=0x%02X", v90, v91);
+        lines("mic off");
+        if (r90.has_value() && r91.has_value()) {
+            lgfx::i2c::writeRegister8(AXP_I2C_PORT, AXP_ADDR, 0x91, (uint8_t)((v91 & 0x0F) | 0xF0), 0, AXP_FREQ);
+            lgfx::i2c::writeRegister8(AXP_I2C_PORT, AXP_ADDR, 0x90, (uint8_t)((v90 & 0xF8) | 0x02), 0, AXP_FREQ);
+            vTaskDelay(pdMS_TO_TICKS(30));
+            lines("mic on (LDOio0 3.3V)");
+        }
     }
 
     ledc_timer_config_t tcfg = {};
