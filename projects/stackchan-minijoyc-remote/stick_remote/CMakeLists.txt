@@ -12,4 +12,5 @@ idf_component_register(
         esp_driver_gpio
         esp_driver_ledc
         m5stack__m5gfx
+        nvs_flash
 )

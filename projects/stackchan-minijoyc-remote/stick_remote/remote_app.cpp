@@ -12,6 +12,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "nvs.h"
 
 #include "ble_central.hpp"
 #include "ble_proto.hpp"
@@ -37,6 +38,27 @@ uint8_t g_local_expr = grok_ble::EXPR_IDLE;
 StickInput g_last_in;
 volatile bool g_req_mute_toggle = false;
 volatile bool g_tilt_active = false;
+bool g_tilt_enabled = true;            // user switch (A+B short press), persisted in NVS
+volatile int8_t g_req_tilt = -1;       // CLI request: 0 = off, 1 = on
+
+constexpr const char *NVS_NS = "sc_remote";
+constexpr const char *NVS_KEY_TILT = "tilt_en";
+
+void load_tilt_setting() {
+    nvs_handle_t h;
+    if (nvs_open(NVS_NS, NVS_READONLY, &h) != ESP_OK) return;
+    uint8_t v = 1;
+    if (nvs_get_u8(h, NVS_KEY_TILT, &v) == ESP_OK) g_tilt_enabled = (v != 0);
+    nvs_close(h);
+}
+
+void save_tilt_setting() {
+    nvs_handle_t h;
+    if (nvs_open(NVS_NS, NVS_READWRITE, &h) != ESP_OK) return;
+    nvs_set_u8(h, NVS_KEY_TILT, g_tilt_enabled ? 1 : 0);
+    nvs_commit(h);
+    nvs_close(h);
+}
 
 // ---------------------------------------------------------------------------
 // Tilt control: used when no Mini JoyC answers but the built-in MPU6886 works.
@@ -144,6 +166,16 @@ int cmd_remote(int argc, char **argv, eh_out_t *out) {
             eh_enter_bootloader();
             return 0;
         }
+        if (strcmp(argv[1], "tilt") == 0 && argc >= 3) {
+            bool on = strcmp(argv[2], "on") == 0;
+            if (!on && strcmp(argv[2], "off") != 0) {
+                eh_outf(out, "usage: remote tilt on|off\n");
+                return 1;
+            }
+            g_req_tilt = on ? 1 : 0;
+            eh_outf(out, "tilt control %s requested\n", on ? "on" : "off");
+            return 0;
+        }
         if (strcmp(argv[1], "mute") == 0) {
             g_req_mute_toggle = true;
             eh_outf(out, "buzzer mute toggle requested\n");
@@ -153,11 +185,11 @@ int cmd_remote(int argc, char **argv, eh_out_t *out) {
     const StickInput in = g_last_in;
     eh_outf(out,
             "ble=%s rssi=%d expr=%s manual=%d joyc=%d fw=%u raw=(%d,%d) click=%d a=%d b=%d "
-            "imu=%d tilt=%d bat=%umV usb=%d heap=%u min=%u largest=%u\n",
+            "imu=%d tilt=%d tilt_en=%d bat=%umV usb=%d heap=%u min=%u largest=%u\n",
             ble_state_name(g_ble.state()), (int)g_ble.last_rssi(), grok_ble::expression_name(g_local_expr),
             g_manual_mode ? 1 : 0, in.joy_connected ? 1 : 0, in.joy_fw, in.raw_x, in.raw_y,
             in.btn_stick ? 1 : 0, in.btn_a ? 1 : 0, in.btn_b ? 1 : 0, in.imu_ok ? 1 : 0, g_tilt_active ? 1 : 0,
-            in.bat_mv, in.usb_power ? 1 : 0,
+            g_tilt_enabled ? 1 : 0, in.bat_mv, in.usb_power ? 1 : 0,
             (unsigned)esp_get_free_heap_size(), (unsigned)esp_get_minimum_free_heap_size(),
             (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
     return 0;
@@ -185,7 +217,8 @@ struct Frame {
     bool wink_l = false;
     bool wink_r = false;
     bool wifi = false;
-    bool tilt = false;
+    bool tilt = false;      // tilt control steering
+    bool tilt_off = false;  // tilt available (IMU, no Mini JoyC) but switched off
     float t = 0.0f;
     const char *toast = nullptr;
     float toast_k = 0.0f;
@@ -331,7 +364,11 @@ void draw_stick(Band &b, const Frame &f, uint16_t accent) {
     c.setFont(&fonts::Font0);
     c.setTextSize(1);
     c.setTextDatum(textdatum_t::middle_center);
-    if (!f.in.joy_connected && !f.tilt) {
+    if (f.tilt_off) {
+        c.setTextColor(C_LABEL);
+        c.drawString("TILT", SX, b.y(SY - 5));
+        c.drawString("OFF", SX, b.y(SY + 6));
+    } else if (!f.in.joy_connected && !f.tilt) {
         c.setTextColor(C_ERR);
         c.drawString("JOYC", SX, b.y(SY - 5));
         c.drawString((f.in.joy_bus & 2) ? "SCL LOW" : (f.in.joy_bus & 1) ? "SDA LOW" : "NO ACK", SX, b.y(SY + 6));
@@ -363,7 +400,8 @@ void draw_hints(Band &b, const Frame &f) {
     c.setTextDatum(textdatum_t::middle_center);
     c.setTextColor(C_LABEL);
     c.drawString("A next    B spin", W / 2, b.y(221));
-    c.drawString(f.tilt ? "Flick nod  Pwr center" : "Click nod  Pwr theme", W / 2, b.y(233));
+    c.drawString(f.tilt ? "Pwr center  A+B off" : f.tilt_off ? "A+B tilt  Pwr theme" : "Click nod  Pwr theme", W / 2,
+                 b.y(233));
 }
 
 void render(const Frame &f) {
@@ -421,6 +459,8 @@ void remote_task(void *arg) {
     g_ble.init();
     ESP_LOGI(TAG, "M5StickC Plus StackChan Mini JoyC remote running");
     log_heap("after init");
+    load_tilt_setting();
+    ESP_LOGI(TAG, "tilt control %s (A+B short press toggles)", g_tilt_enabled ? "enabled" : "disabled");
 
     int64_t prev_us = esp_timer_get_time();
     int64_t last_tx_us = 0;
@@ -431,6 +471,7 @@ void remote_task(void *arg) {
     bool a_wink = false, b_wink = false, k_long = false;
     bool combo = false;
     float combo_s = 0.0f;
+    float combo_peak_s = 0.0f;
     bool boot_fired = false;
     bool prev_ready = false;
 
@@ -458,9 +499,9 @@ void remote_task(void *arg) {
         if (time_s - last_status_s >= 10.0f) {
             last_status_s = time_s;
             const StickInput &li = g_last_in;
-            ESP_LOGI(TAG, "status: ble=%s joyc=%d imu=%d tilt=%d a=(%.2f,%.2f,%.2f) out=(%.2f,%.2f)",
+            ESP_LOGI(TAG, "status: ble=%s joyc=%d imu=%d tilt=%d/%d a=(%.2f,%.2f,%.2f) out=(%.2f,%.2f)",
                      ble_state_name(g_ble.state()), li.joy_connected ? 1 : 0, li.imu_ok ? 1 : 0,
-                     g_tilt_active ? 1 : 0, li.ax, li.ay, li.az, tilt.x, tilt.y);
+                     g_tilt_active ? 1 : 0, g_tilt_enabled ? 1 : 0, li.ax, li.ay, li.az, tilt.x, tilt.y);
         }
         if (!heap_logged && time_s > 15.0f) {
             heap_logged = true;
@@ -481,13 +522,26 @@ void remote_task(void *arg) {
         };
 
         // No working Mini JoyC: steer with the built-in IMU instead (switches back automatically).
-        bool tilt_now = in.imu_ok && !in.joy_connected && time_s > 1.0f;
+        int8_t req_tilt = g_req_tilt;
+        if (req_tilt >= 0) {
+            g_req_tilt = -1;
+            if ((req_tilt == 1) != g_tilt_enabled) {
+                g_tilt_enabled = (req_tilt == 1);
+                save_tilt_setting();
+                g_hw.play_sfx(SFX_MODE);
+                if (!(in.imu_ok && !in.joy_connected)) {
+                    toast = g_tilt_enabled ? "TILT ON" : "TILT OFF";
+                    toast_s = 1.5f;
+                }
+            }
+        }
+        bool tilt_now = g_tilt_enabled && in.imu_ok && !in.joy_connected && time_s > 1.0f;
         if (tilt_now != tilt.active) {
             tilt = TiltCtl{};
             tilt.active = tilt_now;
             g_tilt_active = tilt_now;
             if (tilt_now) {
-                toast = "TILT MODE";
+                toast = "TILT ON";
                 toast_s = 1.5f;
                 ESP_LOGI(TAG, "tilt control on (no Mini JoyC)");
             } else if (in.joy_connected) {
@@ -495,6 +549,10 @@ void remote_task(void *arg) {
                 toast_s = 1.5f;
                 g_hw.play_sfx(SFX_MODE);
                 ESP_LOGI(TAG, "Mini JoyC found: tilt control off");
+            } else {
+                toast = "TILT OFF";
+                toast_s = 1.5f;
+                ESP_LOGI(TAG, "tilt control switched off");
             }
         }
         if (tilt.active) {
@@ -515,6 +573,7 @@ void remote_task(void *arg) {
             a_wink = b_wink = false;
             if (in.btn_a && in.btn_b) {
                 combo_s += dt;
+                combo_peak_s = std::max(combo_peak_s, combo_s);
                 if (combo_s >= 2.5f && !boot_fired) {
                     boot_fired = true;
                     g_hw.play_sfx(SFX_BOOT);
@@ -525,8 +584,13 @@ void remote_task(void *arg) {
                 combo_s = 0.0f;
             }
             if (!in.btn_a && !in.btn_b) {
+                // Short A+B (released within 1 s): switch tilt control on / off.
+                if (!boot_fired && combo_peak_s < 1.0f && in.imu_ok && !in.joy_connected) {
+                    g_req_tilt = g_tilt_enabled ? 0 : 1;
+                }
                 combo = false;
                 combo_s = 0.0f;
+                combo_peak_s = 0.0f;
                 boot_fired = false;
             }
         } else {
@@ -658,6 +722,7 @@ void remote_task(void *arg) {
         f.wink_r = b_wink;
         f.wifi = eh_connected();
         f.tilt = tilt.active;
+        f.tilt_off = in.imu_ok && !in.joy_connected && !g_tilt_enabled;
         f.t = time_s;
         f.toast = toast;
         f.toast_k = toast_s;
@@ -672,6 +737,6 @@ void remote_task(void *arg) {
 }  // namespace
 
 extern "C" void stackchan_remote_start(void) {
-    eh_cmd_register("remote", "StackChan Mini JoyC remote (status|mute|bootloader)", cmd_remote);
+    eh_cmd_register("remote", "StackChan Mini JoyC remote (status|mute|tilt on|off|bootloader)", cmd_remote);
     xTaskCreatePinnedToCore(remote_task, "sc_remote", 10240, nullptr, 5, nullptr, 1);
 }
