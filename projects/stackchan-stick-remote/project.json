@@ -1,0 +1,31 @@
+{
+  "id": "ef2e3359-1dc2-4fc6-8df5-c9fb1b6ed6d9",
+  "name": "StackChan Stick Remote",
+  "description": "NimBLE GATT central remote for an M5Stack StackChan running Grok Bot Animated Face, on the M5StickC Plus, M5StickC Plus2 or M5StickS3. On the StickC Plus / Plus2 with the M5Stack Mini JoyC HAT, the joystick steers StackChan's pan/tilt neck servos and its eyes follow; clicking the stick nods and morphs through 16 shapes, holding it toggles Auto/Manual mode, and the HAT's RGB LED works as a link light. Without a responding Mini JoyC, and always on the StickS3 (the Mini JoyC HAT is not StickS3-compatible), the built-in IMU takes over: roll the wrist to look left/right, raise or lower the tip to look up/down, and flick the tip to nod; a short A+B press switches tilt control on or off (saved in NVS). The front key cycles expressions (short press) or holds a left-eye wink, the side key triggers a 3D tumble spin with servo wiggle (short press) or holds a right-eye wink, and on the StickC Plus / Plus2 the power key cycles color themes and re-centers tilt control. Holding both keys for 2.5 s enters EspHub Bootloader. Includes a 135x240 HUD with neck telemetry, link state and battery level, buzzer or speaker feedback, and an EspHub CLI command (`remote status|mute|tilt on|off|bootloader`). Requires a StackChan running Grok Bot Animated Face; the Mini JoyC HAT is optional.",
+  "boards": [
+    "m5stack/stickc-plus",
+    "m5stack/stickc-plus2",
+    "m5stack/sticks3"
+  ],
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/tilt.png"
+    },
+    {
+      "file": "images/wink.png"
+    },
+    {
+      "file": "images/scanning.png"
+    }
+  ],
+  "tags": [
+    "interactive",
+    "display",
+    "ble"
+  ],
+  "author_id": "esphub"
+}

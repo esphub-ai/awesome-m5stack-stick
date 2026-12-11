@@ -1,13 +1,13 @@
 # awesome-m5stack-stick
 
-EspHub projects and firmware examples for the **M5Stack Stick** series (`m5stack/stickc-plus2`, `m5stack/sticks3`).
+EspHub projects and firmware examples for the **M5Stack Stick** series (`m5stack/stickc-plus`, `m5stack/stickc-plus2`, `m5stack/sticks3`).
 
 ## On EspHub
 
 [EspHub](https://esphub.ai) gives coding agents such as Claude Code, Codex, and Cursor MCP tools to build, wirelessly OTA-flash, roll back, and remotely access ESP32 boards. The projects in this repository are published to the EspHub catalog and can be installed over the air.
 
 - **Board pages:** [M5Stack StickC-Plus2](https://esphub.ai/boards/m5stack/stickc-plus2) · [M5Stack StickS3](https://esphub.ai/boards/m5stack/sticks3) · [M5Stack StickC-Plus](https://esphub.ai/boards/m5stack/stickc-plus)
-- **Project pages:** [BLE Page Turner](https://esphub.ai/projects/ble-page-turner) · [Candy Bricks](https://esphub.ai/projects/candy-bricks) · [Crank Chop](https://esphub.ai/projects/crank-chop) · [Hourglass Liquid](https://esphub.ai/projects/hourglass-liquid) · [k85OS](https://esphub.ai/projects/k85os) · [Nostalgic Fruit Machine](https://esphub.ai/projects/nostalgic-fruit-machine) · [StickS3 LED Web](https://esphub.ai/projects/sticks3-led-web) · [Xiaozhi AI Voice Assistant](https://esphub.ai/projects/xiaozhi-ai-voice-assistant)
+- **Project pages:** [BLE Page Turner](https://esphub.ai/projects/ble-page-turner) · [Candy Bricks](https://esphub.ai/projects/candy-bricks) · [Crank Chop](https://esphub.ai/projects/crank-chop) · [Hourglass Liquid](https://esphub.ai/projects/hourglass-liquid) · [k85OS](https://esphub.ai/projects/k85os) · [Nostalgic Fruit Machine](https://esphub.ai/projects/nostalgic-fruit-machine) · [StackChan Stick Remote](https://esphub.ai/projects/stackchan-stick-remote) · [StickS3 LED Web](https://esphub.ai/projects/sticks3-led-web) · [Xiaozhi AI Voice Assistant](https://esphub.ai/projects/xiaozhi-ai-voice-assistant)
 - **Compare:** [ESP32-S3 boards with display](https://esphub.ai/boards/best/esp32-s3-display) · [ESP32 boards for voice & AI assistants](https://esphub.ai/boards/best/esp32-voice-ai) · [Battery-powered ESP32 boards](https://esphub.ai/boards/best/esp32-battery)
 - **Browse:** [All M5Stack boards](https://esphub.ai/boards/m5stack) · [All ESP32 boards](https://esphub.ai/boards) · [All projects](https://esphub.ai/projects)
 
@@ -29,6 +29,7 @@ EspHub projects and firmware examples for the **M5Stack Stick** series (`m5stack
 | `hourglass-liquid` | Hourglass Liquid | `m5stack/sticks3` | `c1a8ddb6-2858-4b4c-99de-1e7532ec7e9c` |
 | `k85os` | k85OS | `m5stack/sticks3` | `2f3fce8f-41d8-445d-9d16-6ecdb3bceb74` |
 | `nostalgic-fruit-machine` | Nostalgic Fruit Machine | `m5stack/sticks3` | `84d4c5fa-e25a-4825-8365-f42adc5c4772` |
+| `stackchan-stick-remote` | StackChan Stick Remote | `m5stack/stickc-plus`, `m5stack/stickc-plus2`, `m5stack/sticks3` | `ef2e3359-1dc2-4fc6-8df5-c9fb1b6ed6d9` |
 | `sticks3-led-web` | StickS3 LED Web | `m5stack/sticks3` | `3b9d2694-71b0-4943-9230-a66ba77b8064` |
 | `xiaozhi` | XiaoZhi AI Assistant | `m5stack/sticks3` | `a75642a4-3cf4-4cd9-aace-cf740ed79418` |
 
