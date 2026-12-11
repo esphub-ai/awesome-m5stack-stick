@@ -1,0 +1,3 @@
+dependencies:
+  stick_remote:
+    path: "${EH_PROJECT_DIR}/stick_remote"

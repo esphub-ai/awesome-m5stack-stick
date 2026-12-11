@@ -1,0 +1,12 @@
+{
+  "name": "StackChan Mini JoyC Remote",
+  "description": "NimBLE GATT central controller for the M5Stack StickC Plus with the M5Stack Mini JoyC HAT, wirelessly controlling an M5Stack StackChan running Grok Bot Animated Face. The stick steers the pan/tilt neck servos and StackChan's eyes follow; clicking the stick nods and morphs through 16 shapes, holding it toggles Auto/Manual mode. The front key cycles expressions (short press) or holds a left-eye wink, the side key triggers a 3D tumble spin with servo wiggle (short press) or holds a right-eye wink, and the power key cycles color themes and re-centers. Holding both keys for 2.5 s enters EspHub Bootloader. Includes a live 135x240 HUD with neck telemetry and battery level, buzzer feedback, the Mini JoyC RGB LED as a link light, and an EspHub CLI command (`remote`). Requires the Mini JoyC HAT and a StackChan running Grok Bot Animated Face.",
+  "boards": [
+    "m5stack/stickc-plus"
+  ],
+  "tags": [
+    "interactive",
+    "display"
+  ],
+  "author_id": "esphub"
+}
