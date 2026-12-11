@@ -6,6 +6,7 @@
 struct StickInput {
     bool joy_connected = false;
     uint8_t joy_fw = 0;
+    uint8_t joy_bus = 0;  // while absent: bit0 = SDA (G0) held low, bit1 = SCL (G26) held low
     int16_t raw_x = 0;  // Mini JoyC calibrated position, -512..511, 0 = centre
     int16_t raw_y = 0;
 

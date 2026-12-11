@@ -55,6 +55,7 @@ namespace {
 
 std::atomic<bool> s_joy_ok{false};
 std::atomic<uint8_t> s_joy_fw{0};
+std::atomic<uint8_t> s_joy_bus{0};
 std::atomic<int16_t> s_joy_x{0};
 std::atomic<int16_t> s_joy_y{0};
 std::atomic<bool> s_joy_btn{false};
@@ -101,6 +102,7 @@ void joy_task(void *arg) {
     uint32_t led_written = 0xFFFFFFFFu;
     uint8_t phase = 0;
     bool warned = false;
+    uint32_t absent_polls = 0;
 
     while (true) {
         if (!s_joy_ok.load()) {
@@ -111,6 +113,7 @@ void joy_task(void *arg) {
                 fails = 0;
                 led_written = 0xFFFFFFFFu;
                 warned = false;
+                s_joy_bus = 0;
                 ESP_LOGI(TAG, "Mini JoyC detected at 0x%02X (FW v%u)", JOY_ADDR, ver);
             } else {
                 if (!warned) {
@@ -122,6 +125,14 @@ void joy_task(void *arg) {
                     i2c_scan(32, 33);  // Grove port
                     lgfx::i2c::release(JOY_I2C_PORT);
                     lgfx::i2c::init(JOY_I2C_PORT, JOY_SDA_GPIO, JOY_SCL_GPIO);
+                }
+                // Idle bus levels tell "nothing attached" (both high) from a HAT that holds a line low.
+                uint8_t bus = (gpio_get_level((gpio_num_t)JOY_SDA_GPIO) ? 0 : 1) |
+                              (gpio_get_level((gpio_num_t)JOY_SCL_GPIO) ? 0 : 2);
+                s_joy_bus = bus;
+                if (++absent_polls % 20 == 1) {
+                    ESP_LOGW(TAG, "Mini JoyC absent: SDA(G%d)=%s SCL(G%d)=%s", JOY_SDA_GPIO,
+                             (bus & 1) ? "LOW" : "high", JOY_SCL_GPIO, (bus & 2) ? "LOW" : "high");
                 }
                 vTaskDelay(pdMS_TO_TICKS(500));
                 continue;
@@ -286,6 +297,7 @@ void StickHW::poll(StickInput &out, uint32_t dt_ms) {
 
     out.joy_connected = s_joy_ok.load();
     out.joy_fw = s_joy_fw.load();
+    out.joy_bus = out.joy_connected ? 0 : s_joy_bus.load();
     out.raw_x = s_joy_x.load();
     out.raw_y = s_joy_y.load();
     out.btn_stick = out.joy_connected && s_joy_btn.load();

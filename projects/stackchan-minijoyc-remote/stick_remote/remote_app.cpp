@@ -257,7 +257,7 @@ void draw_stick(Band &b, const Frame &f, uint16_t accent) {
     if (!f.in.joy_connected) {
         c.setTextColor(C_ERR);
         c.drawString("JOYC", SX, b.y(SY - 5));
-        c.drawString("OFF", SX, b.y(SY + 6));
+        c.drawString((f.in.joy_bus & 2) ? "SCL LOW" : (f.in.joy_bus & 1) ? "SDA LOW" : "NO ACK", SX, b.y(SY + 6));
     } else {
         int px = SX + (int)lroundf(f.in.x * 17.0f);
         int py = SY - (int)lroundf(f.in.y * 17.0f);
